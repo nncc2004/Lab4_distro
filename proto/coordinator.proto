@@ -1,0 +1,79 @@
+
+syntax = "proto3";
+
+package coordinator;
+option go_package = "lab3-shared/proto/coordinator";
+
+import "datanode.proto";
+
+
+message UpdateActivityRequest {
+  string client_id = 1;
+  string request_id = 2;
+  string actividad_id = 3;
+
+  optional string estado_investigacion = 4;
+  optional string observacion_policial = 5;
+}
+
+message UpdateActivityResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  datanode.VectorClock reloj_confirmado = 3;
+  bool ryw_cumplido = 4;
+}
+
+message ReadActivityRequest {
+  string client_id = 1;
+  string actividad_id = 2;
+
+  datanode.VectorClock reloj_minimo = 3;
+}
+
+message ReadActivityResponse {
+  bool encontrada = 1;
+  datanode.Actividad actividad = 2;
+  datanode.VectorClock reloj_observado = 3;
+  bool garantia_cumplida = 4;
+  string mensaje = 5;
+}
+
+message ActivityMinimumVersion {
+  string actividad_id = 1;
+  datanode.VectorClock reloj_minimo = 2;
+}
+
+message ListActivitiesRequest {
+  string client_id = 1;
+  repeated ActivityMinimumVersion versiones_minimas = 2;
+}
+
+message ListActivitiesResponse {
+  repeated datanode.Actividad actividades = 1;
+  bool garantias_cumplidas = 2;
+  string mensaje = 3;
+}
+
+message GetCoordinatorStatsRequest {}
+
+message GetCoordinatorStatsResponse {
+  uint64 escrituras = 1;
+  uint64 lecturas = 2;
+  uint64 redirecciones = 3;
+  uint64 verificaciones = 4;
+  uint32 datanodes_activos = 5;
+}
+
+service Coordinator {
+  rpc UpdateActivity(UpdateActivityRequest)
+      returns (UpdateActivityResponse);
+
+  rpc ReadActivity(ReadActivityRequest)
+      returns (ReadActivityResponse);
+
+  rpc ListActivities(ListActivitiesRequest)
+      returns (ListActivitiesResponse);
+
+  rpc GetCoordinatorStats(GetCoordinatorStatsRequest)
+      returns (GetCoordinatorStatsResponse);
+}

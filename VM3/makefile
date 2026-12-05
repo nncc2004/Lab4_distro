@@ -2,7 +2,7 @@
 
 docker-VM3:
 	docker compose down -v
-	docker compose build --no-cache
+	docker compose build
 	docker compose up
 
 down-VM3:

@@ -42,6 +42,29 @@ services:
     stdin_open: true
     tty: true
 
+  datanode:
+    build:
+      context: ..
+      dockerfile: VM2/datanode/Dockerfile
+    container_name: lab4-datanode-${DATANODE_ID}
+    restart: unless-stopped
+    environment:
+      DATANODE_ID: ${DATANODE_ID}
+      DATANODE_PORT: ${DATANODE_PORT}
+      DATANODE_STORAGE_PATH: ${DATANODE_STORAGE_PATH}
+      DATANODE_ADVERTISE_ADDRESS: ${DATANODE_ADVERTISE_ADDRESS}
+      NAMESERVER_ADDRESS: ${NAMESERVER_ADDRESS}
+      REPLICACION_TIMEOUT: ${REPLICACION_TIMEOUT}
+      GOSSIP_INTERVAL: ${GOSSIP_INTERVAL}
+      GOSSIP_TIMEOUT: ${GOSSIP_TIMEOUT}
+      RENOVACION_INTERVAL: ${RENOVACION_INTERVAL}
+      REINTENTO_INTERVAL: ${REINTENTO_INTERVAL}
+      SINCRONIZACION_TIMEOUT: ${SINCRONIZACION_TIMEOUT}
+    ports:
+      - "50057:${DATANODE_PORT}"
+    volumes:
+      - datanode_data:/data
+
   #tests de aquí en adelante, borrar leugo 
   # prueba-bd:
   #   build:
@@ -53,3 +76,6 @@ services:
   #     MYSQL_DATABASE: ${MYSQL_DATABASE}
   #     MYSQL_USER: ${MYSQL_USER}
   #     MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+
+volumes:
+  datanode_data:

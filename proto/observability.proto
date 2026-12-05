@@ -1,0 +1,101 @@
+
+syntax = "proto3";
+
+package observability;
+option go_package = "lab3-shared/proto/observability";
+
+import "datanode.proto";
+
+// Procesadora
+message ProcesadoraInfo {
+  int32 id = 1;
+  string direccion = 2;
+  bool disponible = 3;
+  bool es_lider = 4;
+}
+
+// Datanode
+message DatanodeInfo {
+  string replica_id = 1;
+  string direccion = 2;
+  string estado = 3; // RECOVERING, READY, UNAVAILABLE
+  uint64 actividades_almacenadas = 4;
+}
+
+// cliente
+message ClientSessionInfo {
+  string client_id = 1;
+  string tipo = 2; // POLICIA_RYW o PANEL_MR
+  string replica_preferida = 3;
+  datanode.VectorClock ultimo_reloj = 4;
+}
+
+// Vista general
+message GetSystemSnapshotRequest {}
+
+message GetSystemSnapshotResponse {
+  repeated ProcesadoraInfo procesadoras = 1;
+  repeated DatanodeInfo datanodes = 2;
+  repeated ClientSessionInfo sesiones = 3;
+  int32 id_lider_actual = 4;
+}
+
+message ReplicaActivityVersion {
+  string replica_id = 1;
+  string estado_replica = 2;
+  datanode.Actividad actividad = 3;
+}
+
+message GetActivityComparisonRequest {
+  string actividad_id = 1;
+}
+
+message GetActivityComparisonResponse {
+  repeated ReplicaActivityVersion versiones = 1;
+  bool convergentes = 2;
+}
+
+
+enum EventType {
+  EVENT_UNSPECIFIED = 0;
+  WRITE_CONFIRMED = 1;
+  CONFLICT_DETECTED = 2;
+  CONFLICT_RESOLVED = 3;
+  DATANODE_FAILED = 4;
+  DATANODE_RECOVERED = 5;
+  PROCESSOR_FAILED = 6;
+  LEADER_CHANGED = 7;
+  REPLICA_SYNCHRONIZED = 8;
+  RYW_CHECK = 9;
+  MR_CHECK = 10;
+}
+
+message SystemEvent {
+  string event_id = 1;
+  EventType tipo = 2;
+  string timestamp = 3;
+  string source = 4;
+  string descripcion = 5;
+  string actividad_id = 6;
+  string client_id = 7;
+}
+
+message GetEventsRequest {
+  uint32 limite = 1;
+  EventType tipo = 2;
+}
+
+message GetEventsResponse {
+  repeated SystemEvent eventos = 1;
+}
+
+service Observability {
+  rpc GetSystemSnapshot(GetSystemSnapshotRequest)
+      returns (GetSystemSnapshotResponse);
+
+  rpc GetActivityComparison(GetActivityComparisonRequest)
+      returns (GetActivityComparisonResponse);
+
+  rpc GetEvents(GetEventsRequest)
+      returns (GetEventsResponse);
+}

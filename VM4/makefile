@@ -2,9 +2,9 @@
 
 docker-VM4:
 	docker compose down -v
-	docker compose build --no-cache
+	docker compose build 
 	docker compose up -d
-	docker compose logs -f cuartel procesadora
+	docker compose logs -f cuartel procesadora datanode
 	
 policia:
 	docker compose run --rm policia

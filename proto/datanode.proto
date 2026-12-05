@@ -1,0 +1,122 @@
+
+syntax = "proto3";
+
+package datanode;
+option go_package = "lab3-shared/proto/datanode";
+
+// Reloj vectorial 
+message VectorClock {
+  repeated uint64 components = 1;
+}
+
+
+message FieldMetadata {
+  string fecha_actualizacion = 1;
+  string replica_id = 2;
+  VectorClock reloj = 3;
+}
+
+
+message Actividad {
+  string actividad_id = 1;
+
+  string ubicacion = 2;
+  string peligrosidad = 3;
+  repeated string integrantes = 4;
+  string fecha_emision = 5;
+
+  //investigación.
+  string estado_investigacion = 6;
+  string observacion_policial = 7;
+  string fecha_actualizacion = 8;
+  string origen_actualizacion = 9;
+
+  // registro.
+  VectorClock reloj = 10;
+
+  FieldMetadata metadata_estado = 11;
+  FieldMetadata metadata_observacion = 12;
+}
+
+message WriteActivityRequest {
+  string request_id = 1;
+  Actividad actividad = 2;
+}
+
+message WriteActivityResponse {
+  bool exito = 1;
+  string mensaje = 2;
+  VectorClock reloj_confirmado = 3;
+  int32 copias_durables = 4;
+}
+
+message ReadActivityRequest {
+  string actividad_id = 1;
+  VectorClock reloj_minimo = 2;
+}
+
+message ReadActivityResponse {
+  bool encontrada = 1;
+  Actividad actividad = 2;
+}
+
+
+message ApplyReplicaVersionRequest {
+  string request_id = 1;
+  Actividad actividad = 2;
+}
+
+message ApplyReplicaVersionResponse {
+  bool persistida = 1;
+  string mensaje = 2;
+}
+
+
+message ActivityVersion {
+  string actividad_id = 1;
+  VectorClock reloj = 2;
+}
+
+message GetInventoryRequest {}
+
+message GetInventoryResponse {
+  repeated ActivityVersion versiones = 1;
+}
+
+
+message GetMissingVersionsRequest {
+  repeated ActivityVersion versiones_locales = 1;
+}
+
+message GetMissingVersionsResponse {
+  repeated Actividad versiones = 1;
+}
+
+
+message GetStatusRequest {}
+
+message GetStatusResponse {
+  string replica_id = 1;
+  string estado = 2; 
+  uint64 actividades_almacenadas = 3;
+}
+
+service Datanode {
+  rpc WriteActivity(WriteActivityRequest)
+      returns (WriteActivityResponse);
+
+  rpc ReadActivity(ReadActivityRequest)
+      returns (ReadActivityResponse);
+
+  rpc ApplyReplicaVersion(ApplyReplicaVersionRequest)
+      returns (ApplyReplicaVersionResponse);
+
+  rpc GetInventory(GetInventoryRequest)
+      returns (GetInventoryResponse);
+
+  rpc GetMissingVersions(GetMissingVersionsRequest)
+      returns (GetMissingVersionsResponse);
+
+  rpc GetStatus(GetStatusRequest)
+      returns (GetStatusResponse);
+}
