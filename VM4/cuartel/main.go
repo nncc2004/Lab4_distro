@@ -26,16 +26,43 @@ type Actividad struct {
 	FechaEmision time.Time
 }
 
+/*
 type ServidorCuartel struct {
 	pb.UnimplementedCuartelServer
 	db *sql.DB
 }
+*/
 
-func NewServidorCuartel(db *sql.DB) *ServidorCuartel {
+type ServidorCuartel struct {
+	pb.UnimplementedCuartelServer
+	db     *sql.DB
+	naming *NamingClient
+}
+
+/*
+	func NewServidorCuartel(db *sql.DB) *ServidorCuartel {
+		return &ServidorCuartel{
+			db: db,
+		}
+	}
+*/
+func NewServidorCuartel(
+	db *sql.DB,
+	naming *NamingClient,
+) *ServidorCuartel {
 	return &ServidorCuartel{
-		db: db,
+		db:     db,
+		naming: naming,
 	}
 }
+
+type EstadoInsercion int
+
+const (
+	EstadoError EstadoInsercion = iota
+	EstadoInsertada
+	EstadoDuplicada
+)
 
 // conexion y utilizacion de la bd
 func conectarBD() (*sql.DB, error) {
@@ -72,6 +99,8 @@ func conectarBD() (*sql.DB, error) {
 
 	return db, nil
 }
+
+/*
 
 func insertarActividad(db *sql.DB, actividad Actividad) (bool, error) {
 	log.Printf(
@@ -129,6 +158,67 @@ func insertarActividad(db *sql.DB, actividad Actividad) (bool, error) {
 	)
 
 	return true, nil
+*/
+
+func insertarActividad(
+	db *sql.DB,
+	actividad Actividad,
+) (EstadoInsercion, error) {
+	log.Printf(
+		"[CUARTEL] Recibida actividad %s. Ubicación: %s | Peligrosidad: %s",
+		actividad.ActividadID,
+		actividad.Ubicacion,
+		actividad.Peligrosidad,
+	)
+
+	query := `
+        INSERT INTO actividades
+        (actividad_id, ubicacion, peligrosidad, integrantes, fecha_emision)
+        VALUES (?, ?, ?, ?, ?)
+    `
+
+	integrantesJSON, err := json.Marshal(actividad.Integrantes)
+	if err != nil {
+		log.Printf(
+			"[CUARTEL] Error serializando integrantes de actividad %s: %v",
+			actividad.ActividadID, err,
+		)
+		return EstadoError, err
+	}
+
+	_, err = db.Exec(
+		query,
+		actividad.ActividadID,
+		actividad.Ubicacion,
+		actividad.Peligrosidad,
+		integrantesJSON,
+		actividad.FechaEmision,
+	)
+
+	if err != nil {
+		var mysqlErr *mysql.MySQLError
+
+		if errors.As(err, &mysqlErr) && mysqlErr.Number == 1062 {
+			log.Printf(
+				"[CUARTEL] Actividad %s ya existe. Se ignora el duplicado",
+				actividad.ActividadID,
+			)
+			return EstadoDuplicada, nil
+		}
+
+		log.Printf(
+			"[CUARTEL] Error insertando actividad %s: %v",
+			actividad.ActividadID, err,
+		)
+		return EstadoError, err
+	}
+
+	log.Printf(
+		"[CUARTEL] Actividad %s almacenada correctamente",
+		actividad.ActividadID,
+	)
+
+	return EstadoInsertada, nil
 }
 
 func obtenerActividades(db *sql.DB) ([]Actividad, error) {
@@ -196,7 +286,14 @@ func (s *ServidorCuartel) RecibirActividad(
 	req *pb.RecibirActividadRequest,
 ) (*pb.RecibirActividadResponse, error) {
 
-	//Se encargará de recibir la actividad por la procesadora correspondiente.
+	// Se encargará de recibir la actividad por la procesadora correspondiente.
+
+	if req == nil || req.Actividad == nil {
+		return nil, status.Error(
+			codes.InvalidArgument,
+			"actividad inválida",
+		)
+	}
 
 	actividadPB := req.Actividad
 
@@ -219,6 +316,7 @@ func (s *ServidorCuartel) RecibirActividad(
 			"formato de fecha inválido",
 		)
 	}
+
 	actividad := Actividad{
 		ActividadID:  actividadPB.ActividadId,
 		Ubicacion:    actividadPB.Ubicacion,
@@ -227,8 +325,8 @@ func (s *ServidorCuartel) RecibirActividad(
 		FechaEmision: fechaEmision,
 	}
 
-	insertada, err := insertarActividad(s.db, actividad)
-	if err != nil {
+	estado, err := insertarActividad(s.db, actividad)
+	if err != nil || estado == EstadoError {
 		log.Printf(
 			"[CUARTEL] Error almacenando actividad %s: %v",
 			actividad.ActividadID, err,
@@ -239,18 +337,39 @@ func (s *ServidorCuartel) RecibirActividad(
 		)
 	}
 
-	if !insertada {
+	switch estado {
+	case EstadoInsertada:
 		log.Printf(
-			"[CUARTEL] Actividad %s duplicada. No se insertó nuevamente",
-			actividad.ActividadID)
+			"[CUARTEL] Actividad %s almacenada correctamente",
+			actividad.ActividadID,
+		)
 
-		return &pb.RecibirActividadResponse{
-			Recibida: false,
-		}, nil
+	case EstadoDuplicada:
+		log.Printf(
+			"[CUARTEL] Actividad %s ya existe. Se continuará con la replicación",
+			actividad.ActividadID,
+		)
+
+	default:
+		return nil, status.Error(
+			codes.Internal,
+			"estado de inserción desconocido",
+		)
+	}
+
+	if !s.ReplicarActividad(ctx, actividad, s.naming) {
+		log.Printf(
+			"[CUARTEL] Error replicando actividad %s",
+			actividad.ActividadID,
+		)
+		return nil, status.Error(
+			codes.Unavailable,
+			"no se pudo confirmar la persistencia replicada",
+		)
 	}
 
 	log.Printf(
-		"[CUARTEL] Actividad %s recibida y almacenada correctamente",
+		"[CUARTEL] Actividad %s recibida y replicada correctamente",
 		actividad.ActividadID,
 	)
 
@@ -259,6 +378,77 @@ func (s *ServidorCuartel) RecibirActividad(
 	}, nil
 }
 
+/*
+func (s *ServidorCuartel) RecibirActividad(
+
+	ctx context.Context,
+	req *pb.RecibirActividadRequest,
+
+) (*pb.RecibirActividadResponse, error) {
+
+		//Se encargará de recibir la actividad por la procesadora correspondiente.
+
+		actividadPB := req.Actividad
+
+		log.Printf(
+			"[CUARTEL] Procesando actividad %s",
+			actividadPB.ActividadId,
+		)
+
+		fechaEmision, err := time.Parse(
+			"2006-01-02T15:04:05",
+			actividadPB.FechaEmision,
+		)
+		if err != nil {
+			log.Printf(
+				"[CUARTEL] Fecha inválida en actividad %s: %v",
+				actividadPB.ActividadId, err,
+			)
+			return nil, status.Error(
+				codes.InvalidArgument,
+				"formato de fecha inválido",
+			)
+		}
+		actividad := Actividad{
+			ActividadID:  actividadPB.ActividadId,
+			Ubicacion:    actividadPB.Ubicacion,
+			Peligrosidad: actividadPB.Peligrosidad,
+			Integrantes:  actividadPB.Integrantes,
+			FechaEmision: fechaEmision,
+		}
+
+		insertada, err := insertarActividad(s.db, actividad)
+		if err != nil {
+			log.Printf(
+				"[CUARTEL] Error almacenando actividad %s: %v",
+				actividad.ActividadID, err,
+			)
+			return nil, status.Error(
+				codes.Internal,
+				"error almacenando actividad",
+			)
+		}
+
+		if !insertada {
+			log.Printf(
+				"[CUARTEL] Actividad %s duplicada. No se insertó nuevamente",
+				actividad.ActividadID)
+
+			return &pb.RecibirActividadResponse{
+				Recibida: false,
+			}, nil
+		}
+
+		log.Printf(
+			"[CUARTEL] Actividad %s recibida y almacenada correctamente",
+			actividad.ActividadID,
+		)
+
+		return &pb.RecibirActividadResponse{
+			Recibida: true,
+		}, nil
+	}
+*/
 func (s *ServidorCuartel) ConsultarActividades(
 	ctx context.Context,
 	req *pb.ConsultarActividadesRequest,
@@ -390,7 +580,7 @@ func main() {
 	defer naming.Close()
 
 	// Crear servidor gRPC del Cuartel
-	servidor := NewServidorCuartel(db)
+	servidor := NewServidorCuartel(db, naming)
 
 	// Iniciar servidor gRPC
 	servidorListo := make(chan struct{})

@@ -1,21 +1,19 @@
-
 package main
 
 import (
 	"context"
 	"fmt"
-	"time"
 	"strings"
-	
+	"time"
+
 	pb "lab3-shared/proto/nameserver"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-
 const (
-	prefijoDatanodes = "gamma.almacenamiento."
+	prefijoDatanodes = "gamma.almacenamiento.datanode"
 )
 
 type NamingClient struct {
@@ -30,7 +28,7 @@ type NamingClient struct {
 func NewNamingClient(
 	direccionNS string,
 	id string,
-	direccionDatanode string,) (*NamingClient, error) {
+	direccionDatanode string) (*NamingClient, error) {
 
 	conexion, err := grpc.NewClient(
 		direccionNS,
