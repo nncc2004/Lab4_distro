@@ -1,0 +1,52 @@
+services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: lab3-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
+  agente:
+    build:
+      context: ..
+      dockerfile: VM2/agente/Dockerfile
+    container_name: lab3-agente
+    restart: unless-stopped
+    environment:
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      NAMESERVER_ADDRESS: ${NAMESERVER_ADDRESS}
+    depends_on:
+      - rabbitmq
+
+  procesadora:
+    build:
+      context: ..
+      dockerfile: VM2/procesadora/Dockerfile
+    container_name: lab3-procesadora-${PROCESSOR_ID}
+    restart: unless-stopped
+    environment:
+      PROCESSOR_ID: ${PROCESSOR_ID}
+      PROCESSOR_PORT: ${PROCESSOR_PORT}
+      VM_IP: ${VM_IP}
+      NAMESERVER_ADDRESS: ${NAMESERVER_ADDRESS}
+    ports:
+      - "${PROCESSOR_PORT}:${PROCESSOR_PORT}"
+
+  #De aquí en adelante se borra luego!  
+  # agente-prueba:
+  #   build:
+  #     context: ..
+  #     dockerfile: VM2/prueba_agente/Dockerfile
+  #   container_name: lab3-agente-prueba
+  #   env_file:
+  #     - .env
+  #   restart: unless-stopped
+
+volumes:
+  rabbitmq_data:
