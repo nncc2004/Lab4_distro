@@ -87,6 +87,8 @@ message ReportValidationRequest {
   string client_id = 1;
   bool ryw_cumplido = 2;
   string resultado = 3;
+  string garantia = 4;
+  string actividad_id = 5;
 }
 
 message ReportValidationResponse {

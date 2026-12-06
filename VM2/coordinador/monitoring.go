@@ -15,10 +15,14 @@ type Monitor struct {
 	escrituras     uint64
 	redirecciones  uint64
 	verificaciones uint64
+
+	validaciones map[string]uint64
 }
 
 func NewMonitor() *Monitor {
-	return &Monitor{}
+	return &Monitor{
+		validaciones: make(map[string]uint64),
+	}
 }
 
 func (m *Monitor) RegistrarLectura() {
@@ -110,4 +114,34 @@ func (m *Monitor) GenerarReporte() error {
 
 	log.Printf("[COORDINADOR] Reporte generado en: %s", abs)
 	return nil
+}
+
+// Cuenta una validación reportada por un cliente.
+// garantia: "RYW" o "MR". resultado: "OK", "VIOLADO", "ERROR" o "TIMEOUT".
+func (m *Monitor) RegistrarValidacion(garantia, resultado string) {
+	if m == nil {
+		return
+	}
+
+	m.mu.Lock()
+	m.validaciones[garantia+"|"+resultado]++
+	m.mu.Unlock()
+}
+
+// Total de validaciones reportadas por los clientes (todas las garantías
+// y todos los resultados).
+func (m *Monitor) ObtenerValidaciones() uint64 {
+	if m == nil {
+		return 0
+	}
+
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	var total uint64
+	for _, cantidad := range m.validaciones {
+		total += cantidad
+	}
+
+	return total
 }

@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
+	"strings"
 
 	coordinatorpb "lab3-shared/proto/coordinator"
 	datanodepb "lab3-shared/proto/datanode"
@@ -18,9 +20,10 @@ type MonitorInterface interface {
 	RegistrarEscritura()
 	RegistrarRedireccion()
 	RegistrarVerificacion()
+	RegistrarValidacion(garantia, resultado string)
 	ObtenerEstadisticas() (uint64, uint64, uint64, uint64)
+	ObtenerValidaciones() uint64
 }
-
 type CoordinatorServer struct {
 	coordinatorpb.UnimplementedCoordinatorServer
 
@@ -357,22 +360,25 @@ func (s *CoordinatorServer) GetCoordinatorStats(
 	_ *coordinatorpb.GetCoordinatorStatsRequest,
 ) (*coordinatorpb.GetCoordinatorStatsResponse, error) {
 
-	var escrituras, lecturas, redirecciones, verificaciones uint64
+	var escrituras, lecturas, redirecciones, verificaciones, validaciones uint64
 
 	if s.monitor != nil {
 		lecturas,
 			escrituras,
 			redirecciones,
 			verificaciones = s.monitor.ObtenerEstadisticas()
+		validaciones = s.monitor.ObtenerValidaciones()
 	}
+
 	datanodesActivos := s.contarDatanodesActivos(ctx)
 
 	return &coordinatorpb.GetCoordinatorStatsResponse{
-		Escrituras:       escrituras,
-		Lecturas:         lecturas,
-		Redirecciones:    redirecciones,
-		Verificaciones:   verificaciones,
-		DatanodesActivos: uint32(datanodesActivos),
+		Escrituras:           escrituras,
+		Lecturas:             lecturas,
+		Redirecciones:        redirecciones,
+		Verificaciones:       verificaciones,
+		DatanodesActivos:     uint32(datanodesActivos),
+		ValidacionesClientes: validaciones,
 	}, nil
 }
 
@@ -622,4 +628,52 @@ func convertirErrorGRPC(err error) error {
 	default:
 		return status.Error(codes.Unavailable, err.Error())
 	}
+}
+
+func (s *CoordinatorServer) ReportValidation(
+	ctx context.Context,
+	request *coordinatorpb.ReportValidationRequest,
+) (*coordinatorpb.ReportValidationResponse, error) {
+
+	if request == nil || request.GetClientId() == "" {
+		return nil, status.Error(
+			codes.InvalidArgument,
+			"client_id no puede estar vacío",
+		)
+	}
+
+	garantia := strings.ToUpper(strings.TrimSpace(request.GetGarantia()))
+	resultado := strings.ToUpper(strings.TrimSpace(request.GetResultado()))
+
+	if garantia != "RYW" && garantia != "MR" {
+		return nil, status.Error(
+			codes.InvalidArgument,
+			"garantia debe ser RYW o MR",
+		)
+	}
+
+	switch resultado {
+	case "OK", "VIOLADO", "ERROR", "TIMEOUT":
+	default:
+		return nil, status.Error(
+			codes.InvalidArgument,
+			"resultado debe ser OK, VIOLADO, ERROR o TIMEOUT",
+		)
+	}
+
+	if s.monitor != nil {
+		s.monitor.RegistrarValidacion(garantia, resultado)
+	}
+
+	if resultado != "OK" {
+		log.Printf(
+			"[COORDINADOR] Validación %s %s de %s (actividad %s)",
+			garantia,
+			resultado,
+			request.GetClientId(),
+			request.GetActividadId(),
+		)
+	}
+
+	return &coordinatorpb.ReportValidationResponse{Recibido: true}, nil
 }

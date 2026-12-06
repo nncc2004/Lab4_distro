@@ -591,6 +591,8 @@ type ReportValidationRequest struct {
 	ClientId      string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
 	RywCumplido   bool                   `protobuf:"varint,2,opt,name=ryw_cumplido,json=rywCumplido,proto3" json:"ryw_cumplido,omitempty"`
 	Resultado     string                 `protobuf:"bytes,3,opt,name=resultado,proto3" json:"resultado,omitempty"`
+	Garantia      string                 `protobuf:"bytes,4,opt,name=garantia,proto3" json:"garantia,omitempty"`
+	ActividadId   string                 `protobuf:"bytes,5,opt,name=actividad_id,json=actividadId,proto3" json:"actividad_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -642,6 +644,20 @@ func (x *ReportValidationRequest) GetRywCumplido() bool {
 func (x *ReportValidationRequest) GetResultado() string {
 	if x != nil {
 		return x.Resultado
+	}
+	return ""
+}
+
+func (x *ReportValidationRequest) GetGarantia() string {
+	if x != nil {
+		return x.Garantia
+	}
+	return ""
+}
+
+func (x *ReportValidationRequest) GetActividadId() string {
+	if x != nil {
+		return x.ActividadId
 	}
 	return ""
 }
@@ -740,11 +756,13 @@ const file_coordinator_proto_rawDesc = "" +
 	"\rredirecciones\x18\x03 \x01(\x04R\rredirecciones\x12&\n" +
 	"\x0everificaciones\x18\x04 \x01(\x04R\x0everificaciones\x12+\n" +
 	"\x11datanodes_activos\x18\x05 \x01(\rR\x10datanodesActivos\x123\n" +
-	"\x15validaciones_clientes\x18\x06 \x01(\x04R\x14validacionesClientes\"w\n" +
+	"\x15validaciones_clientes\x18\x06 \x01(\x04R\x14validacionesClientes\"\xb6\x01\n" +
 	"\x17ReportValidationRequest\x12\x1b\n" +
 	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12!\n" +
 	"\fryw_cumplido\x18\x02 \x01(\bR\vrywCumplido\x12\x1c\n" +
-	"\tresultado\x18\x03 \x01(\tR\tresultado\"6\n" +
+	"\tresultado\x18\x03 \x01(\tR\tresultado\x12\x1a\n" +
+	"\bgarantia\x18\x04 \x01(\tR\bgarantia\x12!\n" +
+	"\factividad_id\x18\x05 \x01(\tR\vactividadId\"6\n" +
 	"\x18ReportValidationResponse\x12\x1a\n" +
 	"\brecibido\x18\x01 \x01(\bR\brecibido2\xe3\x03\n" +
 	"\vCoordinator\x12Y\n" +

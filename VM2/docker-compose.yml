@@ -86,18 +86,19 @@ services:
       - ./:/data
   
   #De aquí en adelante se borra luego!  
-  tester-coordinador:
-    build:
-      context: ..
-      dockerfile: VM2/tester-coordinador/Dockerfile
-    container_name: lab4-tester-coordinador
-    restart: "no"
-    environment:
-      COORDINATOR_ADDRESS: coordinador:${COORDINATOR_PORT}
-      TEST_ACTIVITY_ID: ${TEST_ACTIVITY_ID}
-      TEST_TIMEOUT: 10s
-    depends_on:
-      - coordinador
+
+  # tester-coordinador:
+  #   build:
+  #     context: ..
+  #     dockerfile: VM2/tester-coordinador/Dockerfile
+  #   container_name: lab4-tester-coordinador
+  #   restart: "no"
+  #   environment:
+  #     COORDINATOR_ADDRESS: coordinador:${COORDINATOR_PORT}
+  #     TEST_ACTIVITY_ID: ${TEST_ACTIVITY_ID}
+  #     TEST_TIMEOUT: 10s
+  #   depends_on:
+  #     - coordinador
   # agente-prueba:
   #   build:
   #     context: ..

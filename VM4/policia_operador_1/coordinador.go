@@ -21,6 +21,7 @@ const (
 	OperacionExitosa ResultadoOperacion = iota
 	OperacionError
 	OperacionTimeout
+	OperacionCancelada
 )
 
 type ClienteCoordinador struct {
@@ -259,19 +260,23 @@ func (c *ClienteCoordinador) ObtenerEstadisticas() (
 	return respuesta, nil
 }
 
-// distingue timeouts de otros errore
+// distingue timeouts, cancelaciones y otros errores
 func (c *ClienteCoordinador) ClasificarError(err error) ResultadoOperacion {
 
 	if err == nil {
 		return OperacionExitosa
 	}
 
-	if status.Code(err) == codes.DeadlineExceeded ||
-		status.Code(err) == codes.Canceled {
+	switch status.Code(err) {
+	case codes.DeadlineExceeded:
 		return OperacionTimeout
-	}
 
-	return OperacionError
+	case codes.Canceled:
+		return OperacionCancelada
+
+	default:
+		return OperacionError
+	}
 }
 
 // Comprueba si el cliente tiene una conexión creada
@@ -297,4 +302,42 @@ func (c *ClienteCoordinador) Close() error {
 	c.cliente = nil
 
 	return err
+}
+
+// reporta al coordinador el resultado de una validación
+func (c *ClienteCoordinador) ReportarValidacion(
+	actividadID string,
+	garantia string,
+	resultado string,
+) error {
+
+	if c.cliente == nil {
+		return fmt.Errorf("[POLICIA - coordinador] cliente no conectado")
+	}
+
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		c.timeoutOperacion,
+	)
+	defer cancel()
+
+	respuesta, err := c.cliente.ReportValidation(
+		ctx,
+		&coordinatorpb.ReportValidationRequest{
+			ClientId:    c.clientID,
+			RywCumplido: resultado == "OK",
+			Resultado:   resultado,
+			Garantia:    garantia,
+			ActividadId: actividadID,
+		},
+	)
+	if err != nil {
+		return fmt.Errorf("[POLICIA - coordinador] error reportando validación: %w", err)
+	}
+
+	if respuesta == nil || !respuesta.GetRecibido() {
+		return fmt.Errorf("[POLICIA - coordinador] el Coordinador no confirmó la recepción de la validación")
+	}
+
+	return nil
 }

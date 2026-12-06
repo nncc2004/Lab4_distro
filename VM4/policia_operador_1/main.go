@@ -8,6 +8,7 @@ import (
 	"os/signal"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -58,10 +59,21 @@ func main() {
 		log.Fatal("RUTA_FRASES no está configurado")
 	}
 
+	rutaHistorial := strings.TrimSpace(os.Getenv("HISTORIAL_PATH"))
+	if rutaHistorial == "" {
+		log.Fatal("HISTORIAL_PATH no está configurado")
+	}
+
+	rutaReporte := strings.TrimSpace(os.Getenv("REPORTE_PATH"))
+	if rutaReporte == "" {
+		log.Fatal("REPORTE_PATH no está configurado")
+	}
+
 	// Preparar cancelación ante una señal de interrupción.
 	ctx, stop := signal.NotifyContext(
 		context.Background(),
 		os.Interrupt,
+		syscall.SIGTERM,
 	)
 	defer stop()
 
@@ -102,6 +114,21 @@ func main() {
 	// Crear sesión RYW independiente.
 	sesion := NuevaSesion()
 
+	metricas, err := NuevasMetricas(
+		policiaID,
+		rutaHistorial,
+		rutaReporte,
+		coordinador,
+	)
+	if err != nil {
+		log.Fatalf("Error creando métricas: %v", err)
+	}
+	defer func() {
+		if err := metricas.Cerrar(); err != nil {
+			log.Printf("[%s] Error cerrando métricas: %v", policiaID, err)
+		}
+	}()
+
 	// Configurar las operaciones del operador.
 	config := ConfiguracionOperaciones{
 		PoliciaID:           policiaID,
@@ -109,12 +136,14 @@ func main() {
 		Intervalo:           intervaloOperacion,
 		RutaFrases:          rutaFrases,
 		MaxReintentos:       maxReintentos,
+		PausaReintento:      intervaloReintento,
 	}
 
 	operaciones, err := NuevaOperaciones(
 		config,
 		coordinador,
 		sesion,
+		metricas,
 	)
 	if err != nil {
 		log.Fatalf("Error creando operaciones: %v", err)

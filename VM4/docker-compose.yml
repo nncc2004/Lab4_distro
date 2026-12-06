@@ -33,17 +33,17 @@ services:
     ports:
       - "${CUARTEL_PORT}:${CUARTEL_PORT}"
 
-  policia:
-    build:
-      context: ..
-      dockerfile: VM4/policia/Dockerfile
-    container_name: policia
-    env_file:
-      - .env
-    restart: unless-stopped
-    stdin_open: true
-    tty: true
-
+  # policia:
+  #   build:
+  #     context: ..
+  #     dockerfile: VM4/policia/Dockerfile
+  #   container_name: policia
+  #   env_file:
+  #     - .env
+  #   restart: unless-stopped
+  #   stdin_open: true
+  #   tty: true
+  
   datanode:
     build:
       context: ..
@@ -66,6 +66,30 @@ services:
       - "50057:${DATANODE_PORT}"
     volumes:
       - datanode_data:/data
+  
+  policia_operador_1:
+    build:
+      context: ..
+      dockerfile: VM4/policia_operador_1/Dockerfile
+    container_name: ${POLICIA_ID_1}
+    restart: unless-stopped
+    environment:
+      POLICIA_ID: ${POLICIA_ID_1}
+      ACTIVIDADES_OBJETIVO_POLICIA_1: ${ACTIVIDADES_OBJETIVO_POLICIA_1}
+
+      NAMESERVER_ADDRESS: ${NAMESERVER_ADDRESS}
+      NAMING_TIMEOUT: ${NAMING_TIMEOUT}
+      TIMEOUT_OPERACION: ${TIMEOUT_OPERACION}
+      INTERVALO_OPERACION: ${INTERVALO_OPERACION}
+      REINTENTO_INTERVAL: ${REINTENTO_INTERVAL}
+      MAX_REINTENTOS: ${MAX_REINTENTOS}
+
+      RUTA_FRASES: /data/frases.txt
+      HISTORIAL_PATH: /data/historial_1.txt
+      REPORTE_PATH: /data/reporte_1.txt
+    volumes:
+      - ./:/data
+
 
   #tests de aquí en adelante, borrar leugo 
   # prueba-bd:
