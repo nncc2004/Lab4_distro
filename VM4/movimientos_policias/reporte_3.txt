@@ -1,24 +1,22 @@
 REPORTE FINAL - POLICIA_OPERADOR_3
 
 Validaciones RYW:
-- OK: 26
+- OK: 18
 - VIOLADO: 0
 - Errores: 0
 - Timeouts: 0
 
-Modificaciones intentadas: 8
-- Confirmadas: 8
+Modificaciones intentadas: 6
+- Confirmadas: 6
 - No confirmadas: 0
 - Inciertas (timeout, puede haberse aplicado): 0
 
 Historial de modificaciones:
-1. 2026-12-06T19:19:36Z | request_id=policia_operador_3-1796584776582729570-1 | actividad=A5 | estado=""->"Registrada" | observacion="policia_operador_3 #1: Se recopilaron nuevos antecedentes para la investigación" | reloj=[2,0,0] | operacion=CONFIRMADA | ryw=OK
-2. 2026-12-06T19:19:36Z | request_id=policia_operador_3-1796584776720062662-2 | actividad=A6 | estado=""->"Registrada" | observacion="policia_operador_3 #2: Se actualizaron los antecedentes del procedimiento" | reloj=[1,0,1] | operacion=CONFIRMADA | ryw=OK
-3. 2026-12-06T19:19:41Z | request_id=policia_operador_3-1796584781620367959-3 | actividad=A5 | estado="Registrada"->"En Analisis" | observacion="policia_operador_3 #3: Se realizó una visita de inspección en terreno" | reloj=[3,0,0] | operacion=CONFIRMADA | ryw=OK
-4. 2026-12-06T19:19:46Z | request_id=policia_operador_3-1796584786622657559-4 | actividad=A6 | estado="Registrada"->"En Analisis" | observacion="policia_operador_3 #4: Se realizó seguimiento a las diligencias pendientes" | reloj=[2,0,1] | operacion=CONFIRMADA | ryw=OK
-5. 2026-12-06T19:19:51Z | request_id=policia_operador_3-1796584791620444897-5 | actividad=A5 | estado="En Analisis"->"En Seguimiento" | observacion="policia_operador_3 #5: Se identificaron nuevos elementos de interés" | reloj=[4,0,0] | operacion=CONFIRMADA | ryw=OK
-6. 2026-12-06T19:19:56Z | request_id=policia_operador_3-1796584796621208494-6 | actividad=A6 | estado="En Analisis"->"En Seguimiento" | observacion="policia_operador_3 #6: Se verificó el estado de la situación reportada" | reloj=[3,0,1] | operacion=CONFIRMADA | ryw=OK
-7. 2026-12-06T19:20:01Z | request_id=policia_operador_3-1796584801621706072-7 | actividad=A5 | estado="En Seguimiento"->"Cerrada" | observacion="policia_operador_3 #7: Se tomó contacto con los residentes del sector" | reloj=[5,0,0] | operacion=CONFIRMADA | ryw=OK
-8. 2026-12-06T19:20:06Z | request_id=policia_operador_3-1796584806621495633-8 | actividad=A6 | estado="En Seguimiento"->"Cerrada" | observacion="policia_operador_3 #8: Se recopilaron nuevos antecedentes para la investigación" | reloj=[4,0,1] | operacion=CONFIRMADA | ryw=OK
+1. 2026-12-06T20:30:36Z | request_id=policia_operador_3-1796589036472745706-1 | actividad=A5 | estado=""->"Registrada" | observacion="policia_operador_3 #1: Se verificaron los antecedentes de la actividad" | reloj=[0,1,1] | operacion=CONFIRMADA | ryw=OK
+2. 2026-12-06T20:30:41Z | request_id=policia_operador_3-1796589041468818905-2 | actividad=A6 | estado=""->"Registrada" | observacion="policia_operador_3 #2: Se realizó seguimiento a las diligencias pendientes" | reloj=[0,1,1] | operacion=CONFIRMADA | ryw=OK
+3. 2026-12-06T20:30:46Z | request_id=policia_operador_3-1796589046464363620-3 | actividad=A5 | estado="Registrada"->"En Analisis" | observacion="policia_operador_3 #3: Se revisaron los registros disponibles" | reloj=[0,2,1] | operacion=CONFIRMADA | ryw=OK
+4. 2026-12-06T20:30:51Z | request_id=policia_operador_3-1796589051465399161-4 | actividad=A6 | estado="Registrada"->"En Analisis" | observacion="policia_operador_3 #4: Se recopilaron nuevos antecedentes para la investigación" | reloj=[0,2,1] | operacion=CONFIRMADA | ryw=OK
+5. 2026-12-06T20:30:56Z | request_id=policia_operador_3-1796589056464823761-5 | actividad=A5 | estado="En Analisis"->"En Seguimiento" | observacion="policia_operador_3 #5: Se realizó una inspección preventiva en el sector asignado" | reloj=[0,3,1] | operacion=CONFIRMADA | ryw=OK
+6. 2026-12-06T20:31:01Z | request_id=policia_operador_3-1796589061467878276-6 | actividad=A6 | estado="En Analisis"->"En Seguimiento" | observacion="policia_operador_3 #6: Se verificaron los antecedentes de la actividad" | reloj=[0,3,1] | operacion=CONFIRMADA | ryw=OK
 
-Fecha de generacion: 2026-12-06T19:20:23Z
+Fecha de generacion: 2026-12-06T20:31:03Z

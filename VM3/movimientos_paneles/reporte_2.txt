@@ -1,0 +1,17 @@
+REPORTE FINAL - PANEL_VIGILANCIA_2
+
+Validaciones MR (una por ciclo):
+- OK: 2
+- VIOLADO: 0
+- Errores: 0
+- Timeouts: 0
+
+Seguimiento de actividades:
+- Ciclos completados: 3
+- Actividades verificadas contra un reloj previo: 130
+- Actividades observadas por primera vez: 100
+
+Violaciones detectadas: 0
+(sin violaciones)
+
+Fecha de generacion: 2026-12-06T20:31:02Z

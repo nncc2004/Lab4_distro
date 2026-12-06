@@ -47,6 +47,50 @@ services:
       - "50056:${DATANODE_PORT}"
     volumes:
       - datanode_data:/data
+
+
+  panel_vigilancia_1:
+    build:
+      context: ..
+      dockerfile: VM3/panel_vigilancia_1/Dockerfile
+    container_name: ${PANEL_ID_1}
+    restart: unless-stopped
+    environment:
+      PANEL_ID: ${PANEL_ID_1}
+
+      NAMESERVER_ADDRESS: ${NAMESERVER_ADDRESS}
+      NAMING_TIMEOUT: ${NAMING_TIMEOUT}
+      TIMEOUT_OPERACION: ${TIMEOUT_OPERACION}
+      INTERVALO_OPERACION: ${INTERVALO_OPERACION}
+      REINTENTO_INTERVAL: ${REINTENTO_INTERVAL}
+      MAX_REINTENTOS: ${MAX_REINTENTOS}
+
+      HISTORIAL_PATH: /data/movimientos_paneles/historial_1.txt
+      REPORTE_PATH: /data/movimientos_paneles/reporte_1.txt
+    volumes:
+      - ./:/data
+
+  panel_vigilancia_2:
+    build:
+      context: ..
+      dockerfile: VM3/panel_vigilancia_2/Dockerfile
+    container_name: ${PANEL_ID_2}
+    restart: unless-stopped
+    environment:
+      PANEL_ID: ${PANEL_ID_2}
+
+      NAMESERVER_ADDRESS: ${NAMESERVER_ADDRESS}
+      NAMING_TIMEOUT: ${NAMING_TIMEOUT}
+      TIMEOUT_OPERACION: ${TIMEOUT_OPERACION}
+      INTERVALO_OPERACION: ${INTERVALO_OPERACION}
+      REINTENTO_INTERVAL: ${REINTENTO_INTERVAL}
+      MAX_REINTENTOS: ${MAX_REINTENTOS}
+
+      HISTORIAL_PATH: /data/movimientos_paneles/historial_2.txt
+      REPORTE_PATH: /data/movimientos_paneles/reporte_2.txt
+    volumes:
+      - ./:/data
+
   
 volumes:
   datanode_data:
