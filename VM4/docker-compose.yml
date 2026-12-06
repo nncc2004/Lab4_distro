@@ -85,11 +85,57 @@ services:
       MAX_REINTENTOS: ${MAX_REINTENTOS}
 
       RUTA_FRASES: /data/frases.txt
-      HISTORIAL_PATH: /data/historial_1.txt
-      REPORTE_PATH: /data/reporte_1.txt
+      HISTORIAL_PATH: /data/movimientos_policias/historial_1.txt
+      REPORTE_PATH: /data/movimientos_policias/reporte_1.txt
     volumes:
       - ./:/data
 
+
+  policia_operador_2:
+    build:
+      context: ..
+      dockerfile: VM4/policia_operador_2/Dockerfile
+    container_name: ${POLICIA_ID_2}
+    restart: unless-stopped
+    environment:
+      POLICIA_ID: ${POLICIA_ID_2}
+      ACTIVIDADES_OBJETIVO_POLICIA_2: ${ACTIVIDADES_OBJETIVO_POLICIA_2}
+
+      NAMESERVER_ADDRESS: ${NAMESERVER_ADDRESS}
+      NAMING_TIMEOUT: ${NAMING_TIMEOUT}
+      TIMEOUT_OPERACION: ${TIMEOUT_OPERACION}
+      INTERVALO_OPERACION: ${INTERVALO_OPERACION}
+      REINTENTO_INTERVAL: ${REINTENTO_INTERVAL}
+      MAX_REINTENTOS: ${MAX_REINTENTOS}
+
+      RUTA_FRASES: /data/frases.txt
+      HISTORIAL_PATH: /data/movimientos_policias/historial_2.txt
+      REPORTE_PATH: /data/movimientos_policias/reporte_2.txt
+    volumes:
+      - ./:/data
+
+  policia_operador_3:
+    build:
+      context: ..
+      dockerfile: VM4/policia_operador_3/Dockerfile
+    container_name: ${POLICIA_ID_3}
+    restart: unless-stopped
+    environment:
+      POLICIA_ID: ${POLICIA_ID_3}
+      ACTIVIDADES_OBJETIVO_POLICIA_3: ${ACTIVIDADES_OBJETIVO_POLICIA_3}
+
+      NAMESERVER_ADDRESS: ${NAMESERVER_ADDRESS}
+      NAMING_TIMEOUT: ${NAMING_TIMEOUT}
+      TIMEOUT_OPERACION: ${TIMEOUT_OPERACION}
+      INTERVALO_OPERACION: ${INTERVALO_OPERACION}
+      REINTENTO_INTERVAL: ${REINTENTO_INTERVAL}
+      MAX_REINTENTOS: ${MAX_REINTENTOS}
+
+      RUTA_FRASES: /data/frases.txt
+      HISTORIAL_PATH: /data/movimientos_policias/historial_3.txt
+      REPORTE_PATH: /data/movimientos_policias/reporte_3.txt
+    volumes:
+      - ./:/data
 
   #tests de aquí en adelante, borrar leugo 
   # prueba-bd:
