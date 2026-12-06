@@ -31,7 +31,6 @@ func main() {
 	var listener net.Listener
 	var servidorGRPC *grpc.Server
 
-	// Cierre ordenado y generación del reporte.
 	defer func() {
 		cancelar()
 
@@ -176,7 +175,7 @@ func main() {
 		)
 	}
 
-	// 6. Iniciar renovación del registro en Naming.
+	// Iniciar renovación del registro en Naming.
 	go naming.IniciarRenovacion(ctx)
 
 	// Inicializar Router
@@ -266,7 +265,7 @@ func main() {
 
 	cancelar()
 
-	// 1Apagado ordenado
+	// Apagado ordenado
 	cerrado := make(chan struct{})
 
 	go func() {

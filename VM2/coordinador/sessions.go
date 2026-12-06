@@ -92,7 +92,6 @@ type SessionManager struct {
 }
 
 // crea e inicializa el administrador de sesiones
-// El TTL es opcional; si no se especifica, se utiliza ttlSesionPorDefecto.
 func NewSessionManager(ttl ...time.Duration) *SessionManager {
 	duracion := ttlSesionPorDefecto
 

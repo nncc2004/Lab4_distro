@@ -9,22 +9,15 @@ import (
 	datanodepb "lab3-shared/proto/datanode"
 )
 
-// Resultado de verificar Monotonic Reads para una actividad.
 type ResultadoMR struct {
-	// true si el Panel nunca había observado esta actividad: no hay
-	// mínimo contra el cual comparar, así que no cuenta como validación.
 	PrimeraObservacion bool
 
-	// true si el reloj observado satisface el último reloj conocido.
 	Cumple bool
 
-	// Último reloj conocido contra el que se comparó (nil en la primera
-	// observación).
 	RelojMinimo *datanodepb.VectorClock
 }
 
-// Memoria del Panel: último reloj observado por actividad.
-// Los relojes guardados nunca se modifican en el lugar, solo se reemplazan.
+// Memoria
 type Historial struct {
 	mu      sync.RWMutex
 	relojes map[string]*datanodepb.VectorClock
@@ -36,8 +29,7 @@ func NuevoHistorial() *Historial {
 	}
 }
 
-// Construye la lista de versiones mínimas para ListActivities:
-// el último reloj observado de cada actividad, ordenado por ID.
+// Construye la lista de versiones mínimas para ListActivities
 func (h *Historial) VersionesMinimas() (
 	[]*coordinatorpb.ActivityMinimumVersion,
 	error,
@@ -73,8 +65,8 @@ func (h *Historial) VersionesMinimas() (
 	return versiones, nil
 }
 
-// Comprueba Monotonic Reads: el reloj observado debe ser igual o posterior
-// al último reloj conocido de la actividad. No modifica el historial.
+// Comprueba Monotonic Reads cno que el reloj observado debe ser igual o posterior
+// al último reloj conocido de la actividad
 func (h *Historial) VerificarMR(
 	actividadID string,
 	relojObservado *datanodepb.VectorClock,
@@ -115,9 +107,7 @@ func (h *Historial) VerificarMR(
 	}, nil
 }
 
-// Guarda el reloj observado. Si ya había uno, conserva el máximo de cada
-// componente, para que el historial nunca retroceda aunque la lectura
-// observada haya sido una violación.
+// Guarda el reloj observado
 func (h *Historial) Registrar(
 	actividadID string,
 	reloj *datanodepb.VectorClock,

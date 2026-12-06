@@ -10,7 +10,6 @@ import (
 	"time"
 )
 
-// Resultados posibles de una validación.
 const (
 	ResultadoOK      = "OK"
 	ResultadoViolado = "VIOLADO"
@@ -18,16 +17,12 @@ const (
 	ResultadoTimeout = "TIMEOUT"
 )
 
-// El Panel solo valida Monotonic Reads.
 const garantiaMR = "MR"
 
-// Permite reportar una validación al Coordinador sin que este archivo
-// dependa de ClienteCoordinador.
 type ReportadorValidaciones interface {
 	ReportarValidacion(actividadID, garantia, resultado string) error
 }
 
-// Una violación de Monotonic Reads detectada por el Panel.
 type RegistroViolacion struct {
 	Hora           time.Time
 	ActividadID    string
@@ -35,7 +30,6 @@ type RegistroViolacion struct {
 	RelojObservado []uint64
 }
 
-// Contadores, historial de violaciones y reporte del Panel.
 type Metricas struct {
 	panelID     string
 	rutaReporte string
@@ -51,8 +45,7 @@ type Metricas struct {
 	cerrado                bool
 }
 
-// Crea las métricas y abre el archivo de historial en modo agregar.
-// El reportador puede ser nil (solo se cuenta localmente).
+// Crea las métricas y el archivo de historial
 func NuevasMetricas(
 	panelID string,
 	rutaHistorial string,
@@ -103,11 +96,7 @@ func NuevasMetricas(
 	}, nil
 }
 
-// Cuenta una validación MR (una por ciclo) y la reporta al Coordinador.
-// actividadID va vacío cuando el ciclo completo cumplió, y con la primera
-// actividad que retrocedió cuando hubo una violación.
-// El reporte es de mejor esfuerzo: si falla, solo se registra en el log y
-// nunca cuenta como violación.
+// Cuenta una validación MR y la reporta al Coordinador.
 func (m *Metricas) RegistrarValidacion(actividadID, resultado string) {
 	if m == nil {
 		return
@@ -128,8 +117,6 @@ func (m *Metricas) RegistrarValidacion(actividadID, resultado string) {
 	m.contadores[resultado]++
 	m.mu.Unlock()
 
-	// El reporte se hace fuera del lock para no bloquear otras métricas
-	// mientras se espera al Coordinador.
 	if m.reportador == nil {
 		return
 	}
@@ -149,9 +136,6 @@ func (m *Metricas) RegistrarValidacion(actividadID, resultado string) {
 	}
 }
 
-// Suma un ciclo completado al resumen de seguimiento.
-// verificadas: actividades comparadas contra un reloj previo.
-// nuevas: actividades observadas por primera vez en este ciclo.
 func (m *Metricas) RegistrarCiclo(verificadas, nuevas int) {
 	if m == nil {
 		return
@@ -171,7 +155,6 @@ func (m *Metricas) RegistrarCiclo(verificadas, nuevas int) {
 	}
 }
 
-// Guarda la violación en memoria y agrega una línea al historial en disco.
 func (m *Metricas) RegistrarViolacion(violacion RegistroViolacion) {
 	if m == nil {
 		return
@@ -199,7 +182,6 @@ func (m *Metricas) RegistrarViolacion(violacion RegistroViolacion) {
 		return
 	}
 
-	// Sync para que la línea no se pierda si el contenedor muere de golpe.
 	if err := m.archivo.Sync(); err != nil {
 		log.Printf(
 			"[%s] Error sincronizando el historial: %v",
@@ -209,7 +191,6 @@ func (m *Metricas) RegistrarViolacion(violacion RegistroViolacion) {
 	}
 }
 
-// Línea de texto con los contadores, para el log periódico.
 func (m *Metricas) ResumenContadores() string {
 	if m == nil {
 		return ""
@@ -230,7 +211,6 @@ func (m *Metricas) ResumenContadores() string {
 	)
 }
 
-// Escribe el reporte con el resumen de contadores y el detalle de violaciones.
 func (m *Metricas) GenerarReporte() error {
 	if m == nil {
 		return fmt.Errorf("[PANEL - metricas] métricas no inicializadas")
@@ -292,8 +272,7 @@ func (m *Metricas) GenerarReporte() error {
 	return nil
 }
 
-// Genera el reporte final y cierra el archivo de historial.
-// Se puede llamar más de una vez.
+// reporte final
 func (m *Metricas) Cerrar() error {
 	if m == nil {
 		return nil
@@ -326,7 +305,6 @@ func (m *Metricas) Cerrar() error {
 	return errCierre
 }
 
-// Una línea de texto con todos los datos de una violación.
 func formatearViolacion(v RegistroViolacion) string {
 	return fmt.Sprintf(
 		"%s | MR VIOLADO | actividad=%s | reloj_minimo=%s | reloj_observado=%s",

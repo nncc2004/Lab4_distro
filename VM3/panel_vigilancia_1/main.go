@@ -13,7 +13,7 @@ import (
 )
 
 func main() {
-	// Leer configuración del panel.
+
 	panelID := strings.TrimSpace(os.Getenv("PANEL_ID"))
 	if panelID == "" {
 		log.Fatal("PANEL_ID no está configurado")
@@ -59,8 +59,6 @@ func main() {
 		log.Fatal("REPORTE_PATH no está configurado")
 	}
 
-	// Preparar cancelación ante una señal de interrupción o de apagado
-	// (docker stop envía SIGTERM).
 	ctx, stop := signal.NotifyContext(
 		context.Background(),
 		os.Interrupt,
@@ -70,15 +68,14 @@ func main() {
 
 	log.Printf("[%s] Iniciando panel de vigilancia", panelID)
 
-	// Crear cliente de Naming.
+	// cliente de Naming
 	naming, err := NewNamingClient(direccionNS, timeoutNaming)
 	if err != nil {
 		log.Fatalf("Error creando cliente de Naming: %v", err)
 	}
 	defer naming.Close()
 
-	// Crear cliente del Coordinador. El client_id es el PANEL_ID, así que
-	// cada panel tiene su propia sesión en el Coordinador.
+	//cliente  Coordinador
 	coordinador, err := NewClienteCoordinador(
 		naming,
 		panelID,
@@ -89,7 +86,6 @@ func main() {
 	}
 	defer coordinador.Close()
 
-	// Resolver y conectar con el Coordinador mediante Naming.
 	log.Printf("[%s] Conectando con el Coordinador...", panelID)
 
 	if err := coordinador.Conectar(ctx, intervaloReintento); err != nil {
@@ -102,11 +98,10 @@ func main() {
 
 	log.Printf("[%s] Conexión con el Coordinador establecida", panelID)
 
-	// Historial de relojes observados (propio de este panel).
+	// Historial de relojes observados
 	historial := NuevoHistorial()
 
-	// Métricas e historial de violaciones. El cliente del Coordinador se
-	// usa para reportar las validaciones.
+	// Métricas e historial de violacione
 	metricas, err := NuevasMetricas(
 		panelID,
 		rutaHistorial,
@@ -122,7 +117,6 @@ func main() {
 		}
 	}()
 
-	// Configurar la vigilancia.
 	config := ConfiguracionVigilancia{
 		PanelID:        panelID,
 		Intervalo:      intervaloOperacion,
@@ -142,13 +136,11 @@ func main() {
 
 	log.Printf("[%s] Panel iniciado correctamente", panelID)
 
-	// Ejecutar ciclos hasta recibir una señal de apagado.
 	vigilancia.EjecutarContinuamente(ctx)
 
 	log.Printf("[%s] Deteniendo panel de vigilancia", panelID)
 }
 
-// Obtiene una duración desde una variable de entorno.
 func obtenerDuracion(variable string) (time.Duration, error) {
 	valor := strings.TrimSpace(os.Getenv(variable))
 	if valor == "" {
@@ -167,7 +159,6 @@ func obtenerDuracion(variable string) (time.Duration, error) {
 	return duracion, nil
 }
 
-// Obtiene un entero no negativo desde una variable de entorno.
 func obtenerEntero(variable string) (int, error) {
 	valor := strings.TrimSpace(os.Getenv(variable))
 	if valor == "" {

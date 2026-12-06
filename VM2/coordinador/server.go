@@ -258,13 +258,11 @@ func (s *CoordinatorServer) ListActivities(
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	// Obtiene una copia independiente de los relojes mínimos de la sesión.
 	minimos, err := s.sessions.ObtenerRelojesMinimos(clientID)
 	if err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
 
-	// Convierte los relojes mínimos enviados por el cliente.
 	versionesRequest, err := convertirVersionesMinimas(
 		request.GetVersionesMinimas(),
 	)
@@ -272,7 +270,6 @@ func (s *CoordinatorServer) ListActivities(
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	// Combina los mínimos de la sesión con los enviados por el cliente.
 	for actividadID, reloj := range versionesRequest {
 		combinado, err := combinarRelojes(
 			minimos[actividadID],
@@ -285,7 +282,6 @@ func (s *CoordinatorServer) ListActivities(
 		minimos[actividadID] = combinado
 	}
 
-	// Obtiene las actividades y el Datanode que atendió cada una.
 	actividades, datanodesPorActividad, redirecciones, err :=
 		s.router.EjecutarListado(
 			ctx,
@@ -299,8 +295,6 @@ func (s *CoordinatorServer) ListActivities(
 		return nil, convertirErrorGRPC(err)
 	}
 
-	// Verifica que todas las actividades con un mínimo solicitado
-	// estén presentes en el resultado.
 	encontradas := make(map[string]bool, len(actividades))
 
 	for _, actividad := range actividades {
@@ -319,9 +313,6 @@ func (s *CoordinatorServer) ListActivities(
 		}
 	}
 
-	// Actualiza el reloj de sesión de cada actividad obtenida.
-	// No modifica la réplica preferida global del cliente, porque
-	// distintas actividades pueden haber sido atendidas por réplicas distintas.
 	for _, actividad := range actividades {
 		actividadID := actividad.GetActividadId()
 
@@ -354,7 +345,7 @@ func (s *CoordinatorServer) ListActivities(
 	}, nil
 }
 
-// retorna las estadísticas del Coordinador y sus Datanodes activos.
+// retorna las estadísticas del Coordinador yDatanodes
 func (s *CoordinatorServer) GetCoordinatorStats(
 	ctx context.Context,
 	_ *coordinatorpb.GetCoordinatorStatsRequest,
@@ -485,7 +476,7 @@ func validarListRequest(
 	return nil
 }
 
-// Combina dos relojes tomando el máximo de cada componente.
+// Combina dos relojes tomando el máximo de cada component
 func combinarRelojes(
 	a *datanodepb.VectorClock,
 	b *datanodepb.VectorClock,

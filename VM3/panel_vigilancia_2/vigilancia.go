@@ -95,8 +95,6 @@ func (v *Vigilancia) EjecutarContinuamente(ctx context.Context) {
 	}
 }
 
-// Un ciclo: lista las actividades enviando como mínimo el último reloj
-// observado de cada una, verifica Monotonic Reads sobre lo recibido y
 // cuenta UNA validación para todo el ciclo.
 func (v *Vigilancia) EjecutarCiclo(ctx context.Context) error {
 
@@ -195,8 +193,6 @@ func (v *Vigilancia) EjecutarCiclo(ctx context.Context) error {
 			)
 		}
 
-		// Registra siempre: el historial conserva el máximo, así que
-		// nunca retrocede aunque esta lectura haya sido una violación.
 		if err := v.historial.Registrar(actividadID, relojObservado); err != nil {
 			anomalias++
 			log.Printf(
@@ -208,7 +204,6 @@ func (v *Vigilancia) EjecutarCiclo(ctx context.Context) error {
 		}
 	}
 
-	// Una sola validación por ciclo.
 	switch {
 	case violaciones > 0:
 		v.metricas.RegistrarValidacion(primeraViolada, ResultadoViolado)
@@ -235,8 +230,6 @@ func (v *Vigilancia) EjecutarCiclo(ctx context.Context) error {
 	return nil
 }
 
-// Clasifica un fallo del listado y lo cuenta como ERROR o TIMEOUT.
-// Una cancelación por apagado del contenedor no se cuenta.
 func (v *Vigilancia) contarFallo(
 	ctx context.Context,
 	err error,
@@ -262,7 +255,6 @@ func (v *Vigilancia) contarFallo(
 	return resultado
 }
 
-// espera la pausa entre reintentos; devuelve error si se cancela el contexto
 func (v *Vigilancia) esperarReintento(ctx context.Context) error {
 	if v.config.PausaReintento <= 0 {
 		return ctx.Err()
@@ -308,7 +300,6 @@ func (v *Vigilancia) listarConReintentos(
 			return nil, err
 		}
 
-		// El error original va con %w para que ClasificarError lo reconozca.
 		if err := v.coordinador.Reconectar(); err != nil {
 			ultimoError = fmt.Errorf(
 				"error de listado: %w; error reconectando: %v",

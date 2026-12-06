@@ -116,7 +116,6 @@ func (m *Monitor) GenerarReporte() error {
 	return nil
 }
 
-// Cuenta una validación reportada por un cliente.
 // garantia: "RYW" o "MR". resultado: "OK", "VIOLADO", "ERROR" o "TIMEOUT".
 func (m *Monitor) RegistrarValidacion(garantia, resultado string) {
 	if m == nil {
@@ -128,8 +127,6 @@ func (m *Monitor) RegistrarValidacion(garantia, resultado string) {
 	m.mu.Unlock()
 }
 
-// Total de validaciones reportadas por los clientes (todas las garantías
-// y todos los resultados).
 func (m *Monitor) ObtenerValidaciones() uint64 {
 	if m == nil {
 		return 0

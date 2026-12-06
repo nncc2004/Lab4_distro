@@ -1,21 +1,24 @@
 REPORTE FINAL - POLICIA_OPERADOR_1
 
 Validaciones RYW:
-- OK: 15
+- OK: 36
 - VIOLADO: 0
 - Errores: 0
 - Timeouts: 0
 
-Modificaciones intentadas: 5
-- Confirmadas: 5
+Modificaciones intentadas: 8
+- Confirmadas: 8
 - No confirmadas: 0
 - Inciertas (timeout, puede haberse aplicado): 0
 
 Historial de modificaciones:
-1. 2026-12-06T20:30:37Z | request_id=policia_operador_1-1796589037198391881-1 | actividad=A1 | estado=""->"Registrada" | observacion="policia_operador_1 #1: Se realizó una inspección preventiva en el sector asignado" | reloj=[0,1,1] | operacion=CONFIRMADA | ryw=OK
-2. 2026-12-06T20:30:42Z | request_id=policia_operador_1-1796589042194726320-2 | actividad=A2 | estado=""->"Registrada" | observacion="policia_operador_1 #2: Se tomó contacto con los residentes del sector" | reloj=[0,1,1] | operacion=CONFIRMADA | ryw=OK
-3. 2026-12-06T20:30:47Z | request_id=policia_operador_1-1796589047193833825-3 | actividad=A1 | estado=""->"Registrada" | observacion="policia_operador_1 #3: Se realizó una inspección preventiva en el sector asignado" | reloj=[0,3,1] | operacion=CONFIRMADA | ryw=OK
-4. 2026-12-06T20:30:52Z | request_id=policia_operador_1-1796589052192836265-4 | actividad=A2 | estado="Registrada"->"En Analisis" | observacion="policia_operador_1 #4: Se recopilaron testimonios relevantes para el caso" | reloj=[0,2,1] | operacion=CONFIRMADA | ryw=OK
-5. 2026-12-06T20:30:57Z | request_id=policia_operador_1-1796589057195723845-5 | actividad=A1 | estado="Registrada"->"En Analisis" | observacion="policia_operador_1 #5: Se efectuó una revisión de los puntos críticos" | reloj=[0,4,1] | operacion=CONFIRMADA | ryw=OK
+1. 2026-12-06T23:40:33Z | request_id=policia_operador_1-1796600433890334685-1 | actividad=A1 | estado=""->"Registrada" | observacion="policia_operador_1 #1: Se efectuó un patrullaje de rutina" | reloj=[1,0,1] | operacion=CONFIRMADA | ryw=OK
+2. 2026-12-06T23:40:33Z | request_id=policia_operador_1-1796600433969082545-2 | actividad=A2 | estado=""->"Registrada" | observacion="policia_operador_1 #2: Se identificaron nuevos elementos de interés" | reloj=[1,0,1] | operacion=CONFIRMADA | ryw=OK
+3. 2026-12-06T23:40:34Z | request_id=policia_operador_1-1796600434847187168-3 | actividad=A1 | estado="Registrada"->"En Analisis" | observacion="policia_operador_1 #3: Se verificaron los antecedentes de la actividad" | reloj=[2,0,1] | operacion=CONFIRMADA | ryw=OK
+4. 2026-12-06T23:40:39Z | request_id=policia_operador_1-1796600439852079406-4 | actividad=A2 | estado="Registrada"->"En Analisis" | observacion="policia_operador_1 #4: Se revisaron los registros disponibles" | reloj=[2,0,1] | operacion=CONFIRMADA | ryw=OK
+5. 2026-12-06T23:40:44Z | request_id=policia_operador_1-1796600444826345586-5 | actividad=A1 | estado="En Analisis"->"En Seguimiento" | observacion="policia_operador_1 #5: Se identificaron nuevos elementos de interés" | reloj=[3,1,1] | operacion=CONFIRMADA | ryw=OK
+6. 2026-12-06T23:40:49Z | request_id=policia_operador_1-1796600449825714279-6 | actividad=A2 | estado="En Analisis"->"En Seguimiento" | observacion="policia_operador_1 #6: Se verificaron los antecedentes de la actividad" | reloj=[3,0,1] | operacion=CONFIRMADA | ryw=OK
+7. 2026-12-06T23:40:54Z | request_id=policia_operador_1-1796600454825582307-7 | actividad=A1 | estado="En Seguimiento"->"Cerrada" | observacion="policia_operador_1 #7: Se realizó seguimiento a las diligencias pendientes" | reloj=[4,1,1] | operacion=CONFIRMADA | ryw=OK
+8. 2026-12-06T23:40:59Z | request_id=policia_operador_1-1796600459827958180-8 | actividad=A2 | estado="En Seguimiento"->"Cerrada" | observacion="policia_operador_1 #8: Se coordinó el seguimiento con el personal correspondiente" | reloj=[4,0,1] | operacion=CONFIRMADA | ryw=OK
 
-Fecha de generacion: 2026-12-06T20:31:04Z
+Fecha de generacion: 2026-12-06T23:42:00Z

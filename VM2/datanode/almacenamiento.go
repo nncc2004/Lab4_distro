@@ -14,8 +14,7 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-
-//Estructuras auxiliares
+// Estructuras auxiliares
 type datosAlmacenamiento struct {
 	Actividades map[string]json.RawMessage `json:"actividades"`
 	Solicitudes map[string]json.RawMessage `json:"solicitudes"`
@@ -89,12 +88,11 @@ func inicializarAlmacenamiento(ruta string) (*Almacenamiento, error) {
 	return a, nil
 }
 
-// Guarda una actividad y su resultado de escritura
-// Implementa idempotencia
+// Guarda un resultado de escritura
 func (a *Almacenamiento) guardarEscritura(
 	requestID string,
 	actividad *datanodepb.Actividad,
-	resultado *datanodepb.WriteActivityResponse,) error {
+	resultado *datanodepb.WriteActivityResponse) error {
 	if requestID == "" {
 		return errors.New("[DATANODE - almacenamiento.go] request_id vacío")
 	}
@@ -123,7 +121,7 @@ func (a *Almacenamiento) guardarEscritura(
 	a.solicitudes[requestID] = proto.Clone(resultado).(*datanodepb.WriteActivityResponse)
 
 	if err := a.persistirLocked(); err != nil {
-		// Revertir los cambios en memoria si falla la persistencia.
+		// Revertir los cambios si falla la persistencia
 		if existiaActividad {
 			a.actividades[id] = actividadAnterior
 		} else {
@@ -144,7 +142,7 @@ func (a *Almacenamiento) guardarEscritura(
 
 // Guarda una actividad
 func (a *Almacenamiento) guardarActividad(
-	actividad *datanodepb.Actividad,) error {
+	actividad *datanodepb.Actividad) error {
 	if actividad == nil || actividad.GetActividadId() == "" {
 		return errors.New("[DATANODE - almacenamiento.go] actividad inválida")
 	}
@@ -172,7 +170,7 @@ func (a *Almacenamiento) guardarActividad(
 
 // Busca una actividad por su id
 func (a *Almacenamiento) obtenerActividad(
-	id string,) (*datanodepb.Actividad, bool, error) {
+	id string) (*datanodepb.Actividad, bool, error) {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
 
@@ -205,7 +203,7 @@ func (a *Almacenamiento) listarActividades() ([]*datanodepb.Actividad, error) {
 // Guarda el resultado de una solicitud.
 func (a *Almacenamiento) guardarResultadoRequest(
 	requestID string,
-	resultado *datanodepb.WriteActivityResponse,) error {
+	resultado *datanodepb.WriteActivityResponse) error {
 	if requestID == "" || resultado == nil {
 		return errors.New("[DATANODE - almacenamiento.go] solicitud o resultado inválido")
 	}
@@ -232,7 +230,7 @@ func (a *Almacenamiento) guardarResultadoRequest(
 
 // Busca por un request_id.
 func (a *Almacenamiento) obtenerResultadoRequest(
-	requestID string,) (*datanodepb.WriteActivityResponse, bool, error) {
+	requestID string) (*datanodepb.WriteActivityResponse, bool, error) {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
 
@@ -286,7 +284,7 @@ func (a *Almacenamiento) persistirLocked() error {
 	return a.escribirArchivo(contenido)
 }
 
-// Escribe el archivo temporal y lo reemplaza al finalizar 
+// Escribe el archivo temporal y lo reemplaza al finalizar
 func (a *Almacenamiento) escribirArchivo(contenido []byte) error {
 	directorio := filepath.Dir(a.ruta)
 

@@ -41,7 +41,6 @@ type datanodeServer struct {
 }
 
 func main() {
-	// 1. Cargar configuración
 	config := Config{
 		ID:                strings.TrimSpace(os.Getenv("DATANODE_ID")),
 		Port:              strings.TrimSpace(os.Getenv("DATANODE_PORT")),
@@ -88,7 +87,6 @@ func main() {
 		log.Fatal("[DATANODE - main] SINCRONIZACION_TIMEOUT inválido")
 	}
 
-	// 2. Obtener índice de la réplica según su ID
 	indiceReplica, err := indiceReplicaDesdeID(config.ID)
 	if err != nil {
 		log.Fatal(err)
@@ -101,7 +99,6 @@ func main() {
 
 	log.Printf("[DATANODE - main] Iniciando %s", config.ID)
 
-	// 3. Contexto principal y señales de apagado
 	ctx, cancelar := signal.NotifyContext(
 		context.Background(),
 		os.Interrupt,
@@ -109,14 +106,14 @@ func main() {
 	)
 	defer cancelar()
 
-	// 4. Inicializar almacenamiento persistente
+	// almacenamiento persistente
 	almacenamiento, err := inicializarAlmacenamiento(config.StoragePath)
 	if err != nil {
 		log.Fatalf("[DATANODE - main] Error inicializando almacenamiento: %v", err)
 	}
 	defer almacenamiento.cerrarAlmacenamiento()
 
-	// 5. Crear cliente Naming
+	// cliente Naming
 	naming, err := NewNamingClient(
 		config.NameserverAddress,
 		config.ID,
@@ -127,13 +124,13 @@ func main() {
 	}
 	defer naming.Close()
 
-	// 6. Crear replicador
+	//  replicador
 	replicador, err := NewReplicador(naming, timeoutReplicacion)
 	if err != nil {
 		log.Fatalf("[DATANODE - main] Error creando replicador: %v", err)
 	}
 
-	// 7. Crear mecanismo Gossip
+	//Gossip
 	gossip, err := NewGossip(
 		naming,
 		almacenamiento,
@@ -144,7 +141,7 @@ func main() {
 		log.Fatalf("[DATANODE - main] Error creando Gossip: %v", err)
 	}
 
-	// 8. Crear mecanismo de recuperación
+	// recuperación
 	recuperacion, err := NewRecuperacion(
 		almacenamiento,
 		naming,
@@ -157,7 +154,7 @@ func main() {
 		log.Fatalf("[DATANODE - main] Error creando recuperación: %v", err)
 	}
 
-	// 9. Crear servidor gRPC
+	//grpc
 	listener, err := net.Listen("tcp", ":"+config.Port)
 	if err != nil {
 		log.Fatalf("[DATANODE - main] Error creando listener: %v", err)
@@ -177,7 +174,6 @@ func main() {
 		},
 	)
 
-	// 10. Iniciar servidor antes de la recuperación
 	go func() {
 		log.Printf(
 			"[DATANODE - main] %s escuchando en puerto %s",
@@ -191,7 +187,7 @@ func main() {
 		}
 	}()
 
-	// 11. recuperación inicial
+	// recuperación inicial
 	recuperacionFinalizada := make(chan error, 1)
 
 	go func() {
@@ -214,7 +210,6 @@ func main() {
 		log.Println("[DATANODE - main] Cancelación durante recuperación")
 	}
 
-	// 13. Apagado
 	<-ctx.Done()
 
 	log.Printf("[DATANODE - main] Apagando %s...", config.ID)
@@ -253,8 +248,6 @@ func (s *datanodeServer) WriteActivity(
 			return resultado, nil
 		}
 
-		// Escritura local previamente persistida, pero sin confirmación
-		// distribuida. Reintentar replicación sin incrementar el reloj.
 		actividad, existe, err = s.almacenamiento.obtenerActividad(
 			req.Actividad.ActividadId,
 		)
@@ -323,7 +316,6 @@ func (s *datanodeServer) WriteActivity(
 			}
 		}
 
-		// Guardar la escritura local y su estado pendiente antes de replicar.
 		pendiente := &datanodepb.WriteActivityResponse{
 			Exito:           false,
 			Mensaje:         "Escritura local persistida; replicación pendiente",
@@ -416,74 +408,6 @@ func (s *datanodeServer) ReadActivity(
 	}, nil
 }
 
-/*
-func (s *datanodeServer) ApplyReplicaVersion(
-
-	    ctx context.Context,
-	    req *datanodepb.ApplyReplicaVersionRequest,) (*datanodepb.ApplyReplicaVersionResponse, error) {
-
-	    if req == nil || req.GetActividad() == nil ||
-	        req.GetRequestId() == "" ||
-	        req.GetActividad().GetActividadId() == "" {
-	        return nil, status.Error(codes.InvalidArgument, "[DATANODE - main] versión recibida inválida")
-	    }
-
-	    if previo, existe, err := s.almacenamiento.obtenerResultadoRequest(req.GetRequestId()); err != nil {
-	        return nil, status.Error(codes.Internal, err.Error())
-	    } else if existe && previo != nil {
-	        return &datanodepb.ApplyReplicaVersionResponse{
-	            Persistida: previo.GetExito(),
-	            Mensaje:    previo.GetMensaje(),
-	        }, nil
-	    }
-
-	    remota := req.GetActividad()
-
-	    if err := validarReloj(remota.GetReloj()); err != nil {
-	        return nil, status.Error(codes.InvalidArgument, err.Error())
-	    }
-
-	    actual, encontrada, err := s.almacenamiento.obtenerActividad(
-	        remota.GetActividadId(),
-	    )
-	    if err != nil {
-	        return nil, status.Error(codes.Internal, err.Error())
-	    }
-
-	    var mensaje string
-	    if !encontrada {
-	        if err := s.almacenamiento.guardarActividad(remota); err != nil {
-	            return nil, status.Error(codes.Internal, err.Error())
-	        }
-	        mensaje = "Versión remota persistida"
-	    } else {
-	        fusionada, err := fusionarActividades(actual, remota)
-	        if err != nil {
-	            return nil, status.Error(codes.InvalidArgument, err.Error())
-	        }
-
-	        if err := s.almacenamiento.guardarActividad(fusionada); err != nil {
-	            return nil, status.Error(codes.Internal, err.Error())
-	        }
-	        mensaje = "[DATANODE - main] Versión remota aplicada y fusionada"
-	    }
-
-	    if err := s.almacenamiento.guardarResultadoRequest(
-	        req.GetRequestId(),
-	        &datanodepb.WriteActivityResponse{
-	            Exito:   true,
-	            Mensaje: mensaje,
-	        },
-	    ); err != nil {
-	        return nil, status.Error(codes.Internal, err.Error())
-	    }
-
-	    return &datanodepb.ApplyReplicaVersionResponse{
-	        Persistida: true,
-	        Mensaje:    mensaje,
-	    }, nil
-	}
-*/
 func (s *datanodeServer) ApplyReplicaVersion(
 	ctx context.Context,
 	req *datanodepb.ApplyReplicaVersionRequest) (*datanodepb.ApplyReplicaVersionResponse, error) {

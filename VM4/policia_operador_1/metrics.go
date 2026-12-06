@@ -31,8 +31,6 @@ const (
 	VeredictoNoVerificado = "NO_VERIFICADO"
 )
 
-// Permite reportar una validación al Coordinador sin que este archivo
-// dependa de ClienteCoordinador.
 type ReportadorValidaciones interface {
 	ReportarValidacion(actividadID, garantia, resultado string) error
 }
@@ -46,11 +44,10 @@ type RegistroModificacion struct {
 	EstadoNuevo     string
 	Observacion     string
 	RelojConfirmado []uint64
-	Operacion       string // EstadoConfirmada, EstadoNoConfirmada o EstadoIncierta
-	VeredictoRYW    string // VeredictoOK, VeredictoViolado o VeredictoNoVerificado
+	Operacion       string
+	VeredictoRYW    string
 }
 
-// Contadores, historial de modificaciones y reporte del Policía.
 type Metricas struct {
 	policiaID   string
 	rutaReporte string
@@ -63,8 +60,6 @@ type Metricas struct {
 	cerrado    bool
 }
 
-// Crea las métricas y abre el archivo de historial en modo agregar.
-// El reportador puede ser nil (solo se cuenta localmente).
 func NuevasMetricas(
 	policiaID string,
 	rutaHistorial string,
@@ -115,9 +110,7 @@ func NuevasMetricas(
 	}, nil
 }
 
-// Cuenta una validación RYW y la reporta al Coordinador.
-// El reporte es de mejor esfuerzo: si falla, solo se registra en el log y
-// nunca cuenta como violación.
+// Cuenta una validación RYW y la envía al Coordinador
 func (m *Metricas) RegistrarValidacion(actividadID, resultado string) {
 	if m == nil {
 		return
@@ -138,8 +131,6 @@ func (m *Metricas) RegistrarValidacion(actividadID, resultado string) {
 	m.contadores[resultado]++
 	m.mu.Unlock()
 
-	// El reporte se hace fuera del lock para no bloquear otras métricas
-	// mientras se espera al Coordinador.
 	if m.reportador == nil {
 		return
 	}
@@ -159,7 +150,6 @@ func (m *Metricas) RegistrarValidacion(actividadID, resultado string) {
 	}
 }
 
-// Guarda la modificación en memoria y agrega una línea al historial en disco.
 func (m *Metricas) RegistrarModificacion(registro RegistroModificacion) {
 	if m == nil {
 		return
@@ -191,7 +181,6 @@ func (m *Metricas) RegistrarModificacion(registro RegistroModificacion) {
 		return
 	}
 
-	// Sync para que la línea no se pierda si el contenedor muere de golpe.
 	if err := m.archivo.Sync(); err != nil {
 		log.Printf(
 			"[%s] Error sincronizando el historial: %v",
@@ -201,7 +190,6 @@ func (m *Metricas) RegistrarModificacion(registro RegistroModificacion) {
 	}
 }
 
-// Línea de texto con los contadores, para el log periódico.
 func (m *Metricas) ResumenContadores() string {
 	if m == nil {
 		return ""
@@ -220,7 +208,6 @@ func (m *Metricas) ResumenContadores() string {
 	)
 }
 
-// Escribe el reporte con el resumen de contadores y la tabla de modificaciones.
 func (m *Metricas) GenerarReporte() error {
 	if m == nil {
 		return fmt.Errorf("[POLICIA - metricas] métricas no inicializadas")
@@ -291,8 +278,6 @@ func (m *Metricas) GenerarReporte() error {
 	return nil
 }
 
-// Genera el reporte final y cierra el archivo de historial.
-// Se puede llamar más de una vez.
 func (m *Metricas) Cerrar() error {
 	if m == nil {
 		return nil
@@ -325,7 +310,6 @@ func (m *Metricas) Cerrar() error {
 	return errCierre
 }
 
-// Una línea de texto con todos los datos de una modificación.
 func formatearRegistro(r RegistroModificacion) string {
 	return fmt.Sprintf(
 		"%s | request_id=%s | actividad=%s | estado=%q->%q | observacion=%q | reloj=%s | operacion=%s | ryw=%s",

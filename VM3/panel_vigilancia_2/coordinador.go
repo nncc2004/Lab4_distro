@@ -111,7 +111,6 @@ func (c *ClienteCoordinador) Reconectar() error {
 }
 
 // solicita todas las actividades, enviando como mínimo el último reloj
-// observado de cada una (Monotonic Reads)
 func (c *ClienteCoordinador) Listar(
 	versionesMinimas []*coordinatorpb.ActivityMinimumVersion,
 ) (*coordinatorpb.ListActivitiesResponse, error) {
@@ -146,8 +145,6 @@ func (c *ClienteCoordinador) Listar(
 }
 
 // reporta al coordinador el resultado de una validación.
-// El Coordinador cuenta por "resultado"; ryw_cumplido se envía solo por
-// compatibilidad con el mensaje y no se usa para MR.
 func (c *ClienteCoordinador) ReportarValidacion(
 	actividadID string,
 	garantia string,

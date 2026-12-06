@@ -18,13 +18,11 @@ import (
 
 const cantidadDatanodes = 3
 
-// parámetros del enrutamiento.
 type ConfiguracionRouter struct {
 	TimeoutOperacion time.Duration
 	MaxReintentos    int
 }
 
-// administra conexiones y distribuye operaciones entre Datanodes
 type Router struct {
 	naming *NamingClient
 	config ConfiguracionRouter
@@ -114,7 +112,7 @@ func (r *Router) InvalidarConexion(id int) {
 	}
 }
 
-// cierra todas las conexiones gRPC
+// cierra todas las conexiones grpc
 func (r *Router) CerrarConexiones() {
 	r.mu.Lock()
 	conexiones := r.conexiones

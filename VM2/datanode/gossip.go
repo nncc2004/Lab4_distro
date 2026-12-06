@@ -1,4 +1,3 @@
-
 package main
 
 import (
@@ -16,7 +15,6 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/protobuf/proto"
 )
-
 
 // sincronización periódica entre Datanodes
 type Gossip struct {
@@ -36,7 +34,7 @@ func NewGossip(
 	naming *NamingClient,
 	almacenamiento *Almacenamiento,
 	intervalo time.Duration,
-	timeout time.Duration,) (*Gossip, error) {
+	timeout time.Duration) (*Gossip, error) {
 	if naming == nil {
 		return nil, fmt.Errorf("[DATANODE - gossip] cliente Naming nil")
 	}
@@ -175,7 +173,7 @@ func (g *Gossip) sincronizarUnaVez(ctx context.Context) error {
 
 // aplica el round robin
 func (g *Gossip) seleccionarReplica(
-	servicios []*nameserverpb.Servicio,) (*nameserverpb.Servicio, error) {
+	servicios []*nameserverpb.Servicio) (*nameserverpb.Servicio, error) {
 
 	var pares []*nameserverpb.Servicio
 
@@ -217,7 +215,7 @@ func (g *Gossip) seleccionarReplica(
 // construye el inventario
 func (g *Gossip) obtenerInventarioLocal() (
 	[]*datanodepb.ActivityVersion,
-	error,) {
+	error) {
 	actividades, err := g.almacenamiento.listarActividades()
 	if err != nil {
 		return nil, err
@@ -255,10 +253,10 @@ func (g *Gossip) obtenerInventarioLocal() (
 	return inventario, nil
 }
 
-// obtenerInventarioRemoto consulta el inventario de otro Datanode.
+// consulta el inventario de otro Datanode
 func (g *Gossip) obtenerInventarioRemoto(
 	ctx context.Context,
-	direccion string,) ([]*datanodepb.ActivityVersion, error) {
+	direccion string) ([]*datanodepb.ActivityVersion, error) {
 
 	ctxRPC, cancel := context.WithTimeout(ctx, g.timeout)
 	defer cancel()
@@ -289,7 +287,7 @@ func (g *Gossip) obtenerInventarioRemoto(
 // inventario remoto no tiene o tien con reloj diferente.
 func (g *Gossip) identificarDiferencias(
 	locales []*datanodepb.ActivityVersion,
-	remotas []*datanodepb.ActivityVersion,) []*datanodepb.ActivityVersion {
+	remotas []*datanodepb.ActivityVersion) []*datanodepb.ActivityVersion {
 
 	mapaRemoto := make(
 		map[string]*datanodepb.ActivityVersion,
@@ -339,12 +337,12 @@ func (g *Gossip) identificarDiferencias(
 	return diferencias
 }
 
-// coordina el intercambio 
+// coordina el intercambio
 func (g *Gossip) intercambiarVersiones(
 	ctx context.Context,
 	direccion string,
 	inventarioLocal []*datanodepb.ActivityVersion,
-	inventarioRemoto []*datanodepb.ActivityVersion,) error {
+	inventarioRemoto []*datanodepb.ActivityVersion) error {
 
 	// obtener las versiones remotas que faltan o difieren
 	versionesRemotas, err := g.obtenerVersionesRemotas(
@@ -371,16 +369,16 @@ func (g *Gossip) intercambiarVersiones(
 		}
 	}
 
-	_ = inventarioRemoto // Se utiliza posteriormente para identificar diferencias.
+	_ = inventarioRemoto //  para identificar diferencias.
 
 	return nil
 }
 
-// solicita al par las actividades que faltan o tienen relojes diferentes 
+// solicita al par las actividades que faltan o tienen relojes diferentes
 func (g *Gossip) obtenerVersionesRemotas(
 	ctx context.Context,
 	direccion string,
-	inventarioLocal []*datanodepb.ActivityVersion,) ([]*datanodepb.Actividad, error) {
+	inventarioLocal []*datanodepb.ActivityVersion) ([]*datanodepb.Actividad, error) {
 
 	ctxRPC, cancel := context.WithTimeout(ctx, g.timeout)
 	defer cancel()
@@ -413,7 +411,7 @@ func (g *Gossip) obtenerVersionesRemotas(
 func (g *Gossip) enviarVersionesLocales(
 	ctx context.Context,
 	direccion string,
-	actividades []*datanodepb.Actividad,) error {
+	actividades []*datanodepb.Actividad) error {
 
 	if len(actividades) == 0 {
 		return nil
@@ -479,9 +477,9 @@ func (g *Gossip) enviarVersionesLocales(
 	return nil
 }
 
-// fusiona una versión recibida y guarda el resultado 
+// fusiona una versión recibida y guarda el resultado
 func (g *Gossip) aplicarVersionRemota(
-	remota *datanodepb.Actividad,) error {
+	remota *datanodepb.Actividad) error {
 
 	if remota == nil {
 		return fmt.Errorf("[DATANODE - gossip] actividad remota nil")
@@ -536,25 +534,25 @@ func (g *Gossip) aplicarVersionRemota(
 
 // genera un identificador determinista
 func generarRequestIDGossip(
-    actividad *datanodepb.Actividad,
+	actividad *datanodepb.Actividad,
 ) (string, error) {
 
-    if actividad == nil {
-        return "", fmt.Errorf("actividad nil")
-    }
+	if actividad == nil {
+		return "", fmt.Errorf("actividad nil")
+	}
 
-    reloj, err := copiarReloj(actividad.GetReloj())
-    if err != nil {
-        return "", fmt.Errorf("reloj inválido: %w", err)
-    }
+	reloj, err := copiarReloj(actividad.GetReloj())
+	if err != nil {
+		return "", fmt.Errorf("reloj inválido: %w", err)
+	}
 
-    componentes := reloj.GetComponents()
+	componentes := reloj.GetComponents()
 
-    return fmt.Sprintf(
-        "gossip-%s-%d-%d-%d",
-        actividad.GetActividadId(),
-        componentes[0],
-        componentes[1],
-        componentes[2],
-    ), nil
+	return fmt.Sprintf(
+		"gossip-%s-%d-%d-%d",
+		actividad.GetActividadId(),
+		componentes[0],
+		componentes[1],
+		componentes[2],
+	), nil
 }

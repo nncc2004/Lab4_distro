@@ -75,7 +75,6 @@ func NuevaOperaciones(
 		return nil, fmt.Errorf("las métricas no pueden ser nil")
 	}
 
-	// Validar y limpiar la lista sin alterar su orden.
 	actividades := make([]string, 0, len(config.ActividadesObjetivo))
 	for _, id := range config.ActividadesObjetivo {
 		id = strings.TrimSpace(id)
@@ -126,7 +125,7 @@ func (o *Operaciones) EjecutarContinuamente(ctx context.Context) {
 
 		o.avanzarActividad()
 
-		// Al completar una vuelta por la lista, resume los contadores.
+		// Al completar una vuelta por la lista, resume los contadores
 		if o.indiceActividad == 0 {
 			log.Printf(
 				"[%s] Resumen: %s",
@@ -144,13 +143,12 @@ func (o *Operaciones) EjecutarContinuamente(ctx context.Context) {
 }
 
 // realiza una lectura, actualización y lectura de verificación.
-// Cada paso genera una validación (OK, VIOLADO, ERROR o TIMEOUT).
+// Cada paso genera una validación
 func (o *Operaciones) EjecutarCiclo(
 	ctx context.Context,
 	actividadID string,
 ) error {
 
-	// Lectura inicial.
 	respuestaLectura, err := o.leerConReintentos(ctx, actividadID)
 	if err != nil {
 		o.contarFallo(ctx, actividadID, err)
@@ -176,7 +174,6 @@ func (o *Operaciones) EjecutarCiclo(
 		)
 	}
 
-	// Una actividad que aún no llegó no es error ni timeout: no se cuenta.
 	if !respuestaLectura.GetEncontrada() {
 		log.Printf(
 			"[%s] Actividad %s no encontrada; se continuará con la siguiente",
@@ -256,8 +253,6 @@ func (o *Operaciones) EjecutarCiclo(
 
 	requestID := GenerarRequestID(o.config.PoliciaID)
 
-	// Registro de la modificación: se guarda una sola vez, al salir del
-	// ciclo, con lo que se haya completado hasta ese punto.
 	registro := &RegistroModificacion{
 		Hora:           time.Now(),
 		RequestID:      requestID,
@@ -434,8 +429,6 @@ func (o *Operaciones) EjecutarCiclo(
 	return nil
 }
 
-// Clasifica un fallo de una operación y lo cuenta como ERROR o TIMEOUT.
-// Una cancelación por apagado del contenedor no se cuenta.
 func (o *Operaciones) contarFallo(
 	ctx context.Context,
 	actividadID string,
@@ -462,7 +455,7 @@ func (o *Operaciones) contarFallo(
 	return resultado
 }
 
-// espera la pausa entre reintentos; devuelve error si se cancela el contexto
+// espera la pausa entre reintentos
 func (o *Operaciones) esperarReintento(ctx context.Context) error {
 	if o.config.PausaReintento <= 0 {
 		return ctx.Err()
@@ -516,7 +509,6 @@ func (o *Operaciones) leerConReintentos(
 			return nil, err
 		}
 
-		// El error original va con %w para que ClasificarError lo reconozca.
 		if err := o.coordinador.Reconectar(); err != nil {
 			ultimoError = fmt.Errorf(
 				"error de lectura: %w; error reconectando: %v",
@@ -569,7 +561,6 @@ func (o *Operaciones) actualizarConReintentos(
 			return nil, err
 		}
 
-		// El error original va con %w para que ClasificarError lo reconozca.
 		if err := o.coordinador.Reconectar(); err != nil {
 			ultimoError = fmt.Errorf(
 				"error de actualización: %w; error reconectando: %v",
@@ -586,7 +577,6 @@ func (o *Operaciones) actualizarConReintentos(
 	)
 }
 
-// devuelve la actividad correspondiente al índice actual
 func (o *Operaciones) actividadActual() string {
 	return o.config.ActividadesObjetivo[o.indiceActividad]
 }

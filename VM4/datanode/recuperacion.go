@@ -10,34 +10,34 @@ import (
 
 const (
 	estadoRecovering = "RECOVERING"
-	estadoReady = "READY"
+	estadoReady      = "READY"
 )
 
 type Recuperacion struct {
 	almacenamiento *Almacenamiento
-	naming *NamingClient
-	gossip *Gossip
+	naming         *NamingClient
+	gossip         *Gossip
 
-	idDatanode string
+	idDatanode     string
 	nombreDatanode string
 
-	mu sync.RWMutex
+	mu     sync.RWMutex
 	estado string
-	ready chan struct{}
+	ready  chan struct{}
 
-	intervaloReintento time.Duration
-	intervaloRenovacion time.Duration
+	intervaloReintento    time.Duration
+	intervaloRenovacion   time.Duration
 	timeoutSincronizacion time.Duration
 }
 
-//llena el struct
+// llena el struct
 func NewRecuperacion(
 	almacenamiento *Almacenamiento,
 	naming *NamingClient,
 	gossip *Gossip,
 	intervaloReintento time.Duration,
 	intervaloRenovacion time.Duration,
-	timeoutSincronizacion time.Duration,) (*Recuperacion, error) {
+	timeoutSincronizacion time.Duration) (*Recuperacion, error) {
 	if almacenamiento == nil {
 		return nil, fmt.Errorf("[DATANODE - recuperacion] almacenamiento nil")
 	}
@@ -64,29 +64,27 @@ func NewRecuperacion(
 	}, nil
 }
 
-// inicia la recuperación 
+// inicia la recuperación
 func (r *Recuperacion) Iniciar(ctx context.Context) error {
 
 	log.Printf("[DATANODE - recuperacion] Iniciando recuperación del nodo %s",
 		r.nombreDatanode)
 
-	// 1. Validar los datos
 	if err := r.recuperarVolumen(); err != nil {
 		return err
 	}
 
-	// 2. Sincronizar con otra réplica
+	// sincronizar con otra réplica
 	if err := r.sincronizarInicialmente(ctx); err != nil {
 		return err
 	}
 
-	// 3. Registrar el nodo en Naming antes de marcar READY
 	if err := r.naming.RegistrarDatanode(); err != nil {
 		log.Printf("[DATANODE - recuperacion] Error registrando nodo: %v", err)
 		return err
 	}
 
-	// 4. Cambiar el estado a READY
+	// cambiar estado a READY
 	if err := r.marcarReady(); err != nil {
 		return err
 	}
@@ -94,13 +92,11 @@ func (r *Recuperacion) Iniciar(ctx context.Context) error {
 	log.Printf("[DATANODE - recuperacion] Nodo %s en estado READY",
 		r.nombreDatanode)
 
-	// 5. Renovación del registro
 	go r.renovarRegistro(ctx)
 
 	return nil
 }
 
-// Comprueba consistencia de los datos 
 func (r *Recuperacion) recuperarVolumen() error {
 
 	log.Printf("[DATANODE - recuperacion] Validando volumen local")
@@ -160,7 +156,7 @@ func (r *Recuperacion) recuperarVolumen() error {
 		}
 	}
 
-	// Verificar que los resultados de solicitudes persistidos sean válidos.
+	// Verificar que los resultados de solicitudes sean válidos
 	r.almacenamiento.mu.RLock()
 	defer r.almacenamiento.mu.RUnlock()
 
@@ -189,10 +185,6 @@ func (r *Recuperacion) recuperarVolumen() error {
 	return nil
 }
 
-// sincronización inicial por anti-entropía.
-// Si no hay otra réplica, espera y vuelve a intentarlo luego
-// sincronización inicial por anti-entropía.
-// Si no hay otra réplica y el volumen está vacío, permite inicializar el primer nodo.
 func (r *Recuperacion) sincronizarInicialmente(ctx context.Context) error {
 
 	log.Printf("[DATANODE - recuperacion] Esperando réplica disponible")
@@ -202,11 +194,11 @@ func (r *Recuperacion) sincronizarInicialmente(ctx context.Context) error {
 			return err
 		}
 
-		// Comprobar que exista al menos otra réplica registrada.
+		// al menos otra réplica registrada.
 		servicios, err := r.naming.DescubrirDatanodes()
 
 		if err == nil {
-			// Si no hay servicios registrados, comprobar si es el primer nodo.
+			// Si no hay servicios registrados, comprobar si es el primer nodo
 			if len(servicios) == 0 {
 				actividades, err := r.almacenamiento.listarActividades()
 				if err != nil {
@@ -277,6 +269,7 @@ func (r *Recuperacion) sincronizarInicialmente(ctx context.Context) error {
 		}
 	}
 }
+
 // Cambia el estado a READY
 func (r *Recuperacion) marcarReady() error {
 
