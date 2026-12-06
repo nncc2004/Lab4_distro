@@ -9,8 +9,9 @@ import (
 	"os/signal"
 	"strconv"
 	"strings"
-	"time"
 	"syscall"
+	"time"
+
 	"google.golang.org/protobuf/proto"
 
 	datanodepb "lab3-shared/proto/datanode"
@@ -20,7 +21,6 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-
 type Config struct {
 	ID                string
 	Port              string
@@ -29,16 +29,15 @@ type Config struct {
 	StoragePath       string
 }
 
-
 type datanodeServer struct {
-    datanodepb.UnimplementedDatanodeServer
+	datanodepb.UnimplementedDatanodeServer
 
-    almacenamiento *Almacenamiento
-    replicador     *Replicador
-    recuperacion   *Recuperacion
+	almacenamiento *Almacenamiento
+	replicador     *Replicador
+	recuperacion   *Recuperacion
 
-    idReplica      string
-    indiceReplica  int
+	idReplica     string
+	indiceReplica int
 }
 
 func main() {
@@ -119,9 +118,9 @@ func main() {
 
 	// 5. Crear cliente Naming
 	naming, err := NewNamingClient(
-    config.NameserverAddress,
-    config.ID,
-    config.AdvertiseAddress,
+		config.NameserverAddress,
+		config.ID,
+		config.AdvertiseAddress,
 	)
 	if err != nil {
 		log.Fatalf("[DATANODE - main] Error creando cliente Naming: %v", err)
@@ -157,7 +156,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("[DATANODE - main] Error creando recuperación: %v", err)
 	}
-	
+
 	// 9. Crear servidor gRPC
 	listener, err := net.Listen("tcp", ":"+config.Port)
 	if err != nil {
@@ -228,366 +227,431 @@ func main() {
 // Toda la parte del GRPC:
 
 func (s *datanodeServer) WriteActivity(
-    ctx context.Context,
-    req *datanodepb.WriteActivityRequest,) (*datanodepb.WriteActivityResponse, error) {
+	ctx context.Context,
+	req *datanodepb.WriteActivityRequest) (*datanodepb.WriteActivityResponse, error) {
 
-    if req == nil || req.GetActividad() == nil ||
-        req.GetRequestId() == "" ||
-        req.GetActividad().GetActividadId() == "" {
-        return nil, status.Error(codes.InvalidArgument, "[DATANODE - main] solicitud o actividad inválida")
-    }
+	if req == nil || req.GetActividad() == nil ||
+		req.GetRequestId() == "" ||
+		req.GetActividad().GetActividadId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "[DATANODE - main] solicitud o actividad inválida")
+	}
 
-    if err := s.recuperacion.esperarReady(ctx); err != nil {
-        return nil, status.Error(codes.Unavailable, "[DATANODE - main] Datanode todavía no está READY")
-    }
+	if err := s.recuperacion.esperarReady(ctx); err != nil {
+		return nil, status.Error(codes.Unavailable, "[DATANODE - main] Datanode todavía no está READY")
+	}
 
-    // Idempotencia: si ya existe un resultado confirmado, devolverlo.
-    resultado, existe, err := s.almacenamiento.obtenerResultadoRequest(req.RequestId)
-    if err != nil {
-        return nil, status.Error(codes.Internal, err.Error())
-    }
+	// Idempotencia: si ya existe un resultado confirmado, devolverlo.
+	resultado, existe, err := s.almacenamiento.obtenerResultadoRequest(req.RequestId)
+	if err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
 
-    var actividad *datanodepb.Actividad
+	var actividad *datanodepb.Actividad
 
-    if existe {
-        if resultado.GetExito() {
-            return resultado, nil
-        }
+	if existe {
+		if resultado.GetExito() {
+			return resultado, nil
+		}
 
-        // Escritura local previamente persistida, pero sin confirmación
-        // distribuida. Reintentar replicación sin incrementar el reloj.
-        actividad, existe, err = s.almacenamiento.obtenerActividad(
-            req.Actividad.ActividadId,
-        )
-        if err != nil {
-            return nil, status.Error(codes.Internal, err.Error())
-        }
-        if !existe {
-            return nil, status.Error(codes.DataLoss, "[DATANODE - main] resultado previo sin actividad")
-        }
-    } else {
-        entrada := req.GetActividad()
+		// Escritura local previamente persistida, pero sin confirmación
+		// distribuida. Reintentar replicación sin incrementar el reloj.
+		actividad, existe, err = s.almacenamiento.obtenerActividad(
+			req.Actividad.ActividadId,
+		)
+		if err != nil {
+			return nil, status.Error(codes.Internal, err.Error())
+		}
+		if !existe {
+			return nil, status.Error(codes.DataLoss, "[DATANODE - main] resultado previo sin actividad")
+		}
+	} else {
+		entrada := req.GetActividad()
 
-        actual, encontrada, err := s.almacenamiento.obtenerActividad(
-            entrada.GetActividadId(),
-        )
-        if err != nil {
-            return nil, status.Error(codes.Internal, err.Error())
-        }
+		actual, encontrada, err := s.almacenamiento.obtenerActividad(
+			entrada.GetActividadId(),
+		)
+		if err != nil {
+			return nil, status.Error(codes.Internal, err.Error())
+		}
 
-        if encontrada {
-            if err := validarCamposOriginales(actual, entrada); err != nil {
-                return nil, status.Error(codes.InvalidArgument, err.Error())
-            }
+		if encontrada {
+			if err := validarCamposOriginales(actual, entrada); err != nil {
+				return nil, status.Error(codes.InvalidArgument, err.Error())
+			}
 
-            actividad = proto.Clone(actual).(*datanodepb.Actividad)
-        } else {
-            actividad = proto.Clone(entrada).(*datanodepb.Actividad)
-            actividad.Reloj = nuevoReloj()
-        }
+			actividad = proto.Clone(actual).(*datanodepb.Actividad)
+		} else {
+			actividad = proto.Clone(entrada).(*datanodepb.Actividad)
+			actividad.Reloj = nuevoReloj()
+		}
 
-        reloj, err := incrementarReloj(actividad.GetReloj(), s.indiceReplica)
-        if err != nil {
-            return nil, status.Error(codes.InvalidArgument, err.Error())
-        }
-        actividad.Reloj = reloj
+		reloj, err := incrementarReloj(actividad.GetReloj(), s.indiceReplica)
+		if err != nil {
+			return nil, status.Error(codes.InvalidArgument, err.Error())
+		}
+		actividad.Reloj = reloj
 
-        ahora := time.Now().UTC().Format("2006-01-02T15:04:05")
-        actividad.FechaActualizacion = ahora
-        actividad.OrigenActualizacion = entrada.GetOrigenActualizacion()
+		ahora := time.Now().UTC().Format("2006-01-02T15:04:05")
+		actividad.FechaActualizacion = ahora
+		actividad.OrigenActualizacion = entrada.GetOrigenActualizacion()
 
+		if encontrada && actual.GetEstadoInvestigacion() == "Cerrada" {
+			actividad.EstadoInvestigacion = "Cerrada"
+		} else if actividad.GetEstadoInvestigacion() != entrada.GetEstadoInvestigacion() ||
+			actividad.GetMetadataEstado() == nil {
 
-        if encontrada && actual.GetEstadoInvestigacion() == "Cerrada" {
-            actividad.EstadoInvestigacion = "Cerrada"
-        } else if actividad.GetEstadoInvestigacion() != entrada.GetEstadoInvestigacion() ||
-            actividad.GetMetadataEstado() == nil {
+			actividad.EstadoInvestigacion = entrada.GetEstadoInvestigacion()
+			if actividad.GetEstadoInvestigacion() != "" {
+				actividad.MetadataEstado = &datanodepb.FieldMetadata{
+					FechaActualizacion: ahora,
+					ReplicaId:          s.idReplica,
+					Reloj:              proto.Clone(reloj).(*datanodepb.VectorClock),
+				}
+			}
+		}
 
-            actividad.EstadoInvestigacion = entrada.GetEstadoInvestigacion()
-            if actividad.GetEstadoInvestigacion() != "" {
-                actividad.MetadataEstado = &datanodepb.FieldMetadata{
-                    FechaActualizacion: ahora,
-                    ReplicaId:          s.idReplica,
-                    Reloj:              proto.Clone(reloj).(*datanodepb.VectorClock),
-                }
-            }
-        }
+		if actividad.GetObservacionPolicial() != entrada.GetObservacionPolicial() ||
+			actividad.GetMetadataObservacion() == nil {
 
+			actividad.ObservacionPolicial = entrada.GetObservacionPolicial()
+			if actividad.GetObservacionPolicial() != "" {
+				actividad.MetadataObservacion = &datanodepb.FieldMetadata{
+					FechaActualizacion: ahora,
+					ReplicaId:          s.idReplica,
+					Reloj:              proto.Clone(reloj).(*datanodepb.VectorClock),
+				}
+			}
+		}
 
-        if actividad.GetObservacionPolicial() != entrada.GetObservacionPolicial() ||
-            actividad.GetMetadataObservacion() == nil {
+		// Guardar la escritura local y su estado pendiente antes de replicar.
+		pendiente := &datanodepb.WriteActivityResponse{
+			Exito:           false,
+			Mensaje:         "Escritura local persistida; replicación pendiente",
+			RelojConfirmado: proto.Clone(reloj).(*datanodepb.VectorClock),
+			CopiasDurables:  1,
+		}
 
-            actividad.ObservacionPolicial = entrada.GetObservacionPolicial()
-            if actividad.GetObservacionPolicial() != "" {
-                actividad.MetadataObservacion = &datanodepb.FieldMetadata{
-                    FechaActualizacion: ahora,
-                    ReplicaId:          s.idReplica,
-                    Reloj:              proto.Clone(reloj).(*datanodepb.VectorClock),
-                }
-            }
-        }
+		if err := s.almacenamiento.guardarEscritura(
+			req.RequestId,
+			actividad,
+			pendiente,
+		); err != nil {
+			return nil, status.Error(codes.Internal, err.Error())
+		}
+	}
 
-        // Guardar la escritura local y su estado pendiente antes de replicar.
-        pendiente := &datanodepb.WriteActivityResponse{
-            Exito:           false,
-            Mensaje:         "Escritura local persistida; replicación pendiente",
-            RelojConfirmado: proto.Clone(reloj).(*datanodepb.VectorClock),
-            CopiasDurables:  1,
-        }
+	copias, err := s.replicador.replicarActividad(
+		ctx,
+		req.RequestId,
+		actividad,
+	)
+	if err != nil {
+		return nil, status.Error(codes.Unavailable, err.Error())
+	}
 
-        if err := s.almacenamiento.guardarEscritura(
-            req.RequestId,
-            actividad,
-            pendiente,
-        ); err != nil {
-            return nil, status.Error(codes.Internal, err.Error())
-        }
-    }
+	respuesta := &datanodepb.WriteActivityResponse{
+		Exito:           true,
+		Mensaje:         "Escritura persistida y replicada correctamente",
+		RelojConfirmado: proto.Clone(actividad.GetReloj()).(*datanodepb.VectorClock),
+		CopiasDurables:  copias,
+	}
 
-    copias, err := s.replicador.replicarActividad(
-        ctx,
-        req.RequestId,
-        actividad,
-    )
-    if err != nil {
-        return nil, status.Error(codes.Unavailable, err.Error())
-    }
+	if err := s.almacenamiento.guardarResultadoRequest(
+		req.RequestId,
+		respuesta,
+	); err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
 
-    respuesta := &datanodepb.WriteActivityResponse{
-        Exito:           true,
-        Mensaje:         "Escritura persistida y replicada correctamente",
-        RelojConfirmado: proto.Clone(actividad.GetReloj()).(*datanodepb.VectorClock),
-        CopiasDurables:  copias,
-    }
-
-    if err := s.almacenamiento.guardarResultadoRequest(
-        req.RequestId,
-        respuesta,
-    ); err != nil {
-        return nil, status.Error(codes.Internal, err.Error())
-    }
-
-    return respuesta, nil
+	return respuesta, nil
 }
-
 
 func (s *datanodeServer) ReadActivity(
-    ctx context.Context,
-    req *datanodepb.ReadActivityRequest,) (*datanodepb.ReadActivityResponse, error) {
+	ctx context.Context,
+	req *datanodepb.ReadActivityRequest) (*datanodepb.ReadActivityResponse, error) {
 
-    if req == nil || req.GetActividadId() == "" {
-        return nil, status.Error(codes.InvalidArgument, "[DATANODE - main] actividad_id inválido")
-    }
+	if req == nil || req.GetActividadId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "[DATANODE - main] actividad_id inválido")
+	}
 
-    if err := s.recuperacion.esperarReady(ctx); err != nil {
-        return nil, status.Error(codes.Unavailable, "[DATANODE - main] Datanode todavía no está READY")
-    }
+	if err := s.recuperacion.esperarReady(ctx); err != nil {
+		return nil, status.Error(codes.Unavailable, "[DATANODE - main] Datanode todavía no está READY")
+	}
 
-    actividad, encontrada, err := s.almacenamiento.obtenerActividad(
-        req.GetActividadId(),
-    )
-    if err != nil {
-        return nil, status.Error(codes.Internal, err.Error())
-    }
+	actividad, encontrada, err := s.almacenamiento.obtenerActividad(
+		req.GetActividadId(),
+	)
+	if err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
 
-    if !encontrada {
-        return &datanodepb.ReadActivityResponse{
-            Encontrada: false,
-        }, nil
-    }
+	if !encontrada {
+		return &datanodepb.ReadActivityResponse{
+			Encontrada: false,
+		}, nil
+	}
 
-    minimo := req.GetRelojMinimo()
-    if minimo != nil {
-        comparacion, err := compararRelojes(
-            actividad.GetReloj(),
-            minimo,
-        )
-        if err != nil {
-            return nil, status.Error(codes.InvalidArgument, err.Error())
-        }
+	minimo := req.GetRelojMinimo()
+	if minimo != nil {
+		comparacion, err := compararRelojes(
+			actividad.GetReloj(),
+			minimo,
+		)
+		if err != nil {
+			return nil, status.Error(codes.InvalidArgument, err.Error())
+		}
 
-        if comparacion == RelojBDominaA ||
-            comparacion == RelojesConcurrentes {
-            return nil, status.Error(
-                codes.FailedPrecondition,
-                "[DATANODE - main] la versión local no satisface el reloj mínimo",
-            )
-        }
-    }
+		if comparacion == RelojBDominaA ||
+			comparacion == RelojesConcurrentes {
+			return nil, status.Error(
+				codes.FailedPrecondition,
+				"[DATANODE - main] la versión local no satisface el reloj mínimo",
+			)
+		}
+	}
 
-    return &datanodepb.ReadActivityResponse{
-        Encontrada: true,
-        Actividad:  actividad,
-    }, nil
+	return &datanodepb.ReadActivityResponse{
+		Encontrada: true,
+		Actividad:  actividad,
+	}, nil
 }
 
+/*
 func (s *datanodeServer) ApplyReplicaVersion(
-    ctx context.Context,
-    req *datanodepb.ApplyReplicaVersionRequest,) (*datanodepb.ApplyReplicaVersionResponse, error) {
 
-    if req == nil || req.GetActividad() == nil ||
-        req.GetRequestId() == "" ||
-        req.GetActividad().GetActividadId() == "" {
-        return nil, status.Error(codes.InvalidArgument, "[DATANODE - main] versión recibida inválida")
-    }
+	    ctx context.Context,
+	    req *datanodepb.ApplyReplicaVersionRequest,) (*datanodepb.ApplyReplicaVersionResponse, error) {
 
-    if previo, existe, err := s.almacenamiento.obtenerResultadoRequest(req.GetRequestId()); err != nil {
-        return nil, status.Error(codes.Internal, err.Error())
-    } else if existe && previo != nil {
-        return &datanodepb.ApplyReplicaVersionResponse{
-            Persistida: previo.GetExito(),
-            Mensaje:    previo.GetMensaje(),
-        }, nil
-    }
+	    if req == nil || req.GetActividad() == nil ||
+	        req.GetRequestId() == "" ||
+	        req.GetActividad().GetActividadId() == "" {
+	        return nil, status.Error(codes.InvalidArgument, "[DATANODE - main] versión recibida inválida")
+	    }
 
-    remota := req.GetActividad()
+	    if previo, existe, err := s.almacenamiento.obtenerResultadoRequest(req.GetRequestId()); err != nil {
+	        return nil, status.Error(codes.Internal, err.Error())
+	    } else if existe && previo != nil {
+	        return &datanodepb.ApplyReplicaVersionResponse{
+	            Persistida: previo.GetExito(),
+	            Mensaje:    previo.GetMensaje(),
+	        }, nil
+	    }
 
-    if err := validarReloj(remota.GetReloj()); err != nil {
-        return nil, status.Error(codes.InvalidArgument, err.Error())
-    }
+	    remota := req.GetActividad()
 
-    actual, encontrada, err := s.almacenamiento.obtenerActividad(
-        remota.GetActividadId(),
-    )
-    if err != nil {
-        return nil, status.Error(codes.Internal, err.Error())
-    }
+	    if err := validarReloj(remota.GetReloj()); err != nil {
+	        return nil, status.Error(codes.InvalidArgument, err.Error())
+	    }
 
-    var mensaje string
-    if !encontrada {
-        if err := s.almacenamiento.guardarActividad(remota); err != nil {
-            return nil, status.Error(codes.Internal, err.Error())
-        }
-        mensaje = "Versión remota persistida"
-    } else {
-        fusionada, err := fusionarActividades(actual, remota)
-        if err != nil {
-            return nil, status.Error(codes.InvalidArgument, err.Error())
-        }
+	    actual, encontrada, err := s.almacenamiento.obtenerActividad(
+	        remota.GetActividadId(),
+	    )
+	    if err != nil {
+	        return nil, status.Error(codes.Internal, err.Error())
+	    }
 
-        if err := s.almacenamiento.guardarActividad(fusionada); err != nil {
-            return nil, status.Error(codes.Internal, err.Error())
-        }
-        mensaje = "[DATANODE - main] Versión remota aplicada y fusionada"
-    }
+	    var mensaje string
+	    if !encontrada {
+	        if err := s.almacenamiento.guardarActividad(remota); err != nil {
+	            return nil, status.Error(codes.Internal, err.Error())
+	        }
+	        mensaje = "Versión remota persistida"
+	    } else {
+	        fusionada, err := fusionarActividades(actual, remota)
+	        if err != nil {
+	            return nil, status.Error(codes.InvalidArgument, err.Error())
+	        }
 
-    if err := s.almacenamiento.guardarResultadoRequest(
-        req.GetRequestId(),
-        &datanodepb.WriteActivityResponse{
-            Exito:   true,
-            Mensaje: mensaje,
-        },
-    ); err != nil {
-        return nil, status.Error(codes.Internal, err.Error())
-    }
+	        if err := s.almacenamiento.guardarActividad(fusionada); err != nil {
+	            return nil, status.Error(codes.Internal, err.Error())
+	        }
+	        mensaje = "[DATANODE - main] Versión remota aplicada y fusionada"
+	    }
 
-    return &datanodepb.ApplyReplicaVersionResponse{
-        Persistida: true,
-        Mensaje:    mensaje,
-    }, nil
+	    if err := s.almacenamiento.guardarResultadoRequest(
+	        req.GetRequestId(),
+	        &datanodepb.WriteActivityResponse{
+	            Exito:   true,
+	            Mensaje: mensaje,
+	        },
+	    ); err != nil {
+	        return nil, status.Error(codes.Internal, err.Error())
+	    }
+
+	    return &datanodepb.ApplyReplicaVersionResponse{
+	        Persistida: true,
+	        Mensaje:    mensaje,
+	    }, nil
+	}
+*/
+func (s *datanodeServer) ApplyReplicaVersion(
+	ctx context.Context,
+	req *datanodepb.ApplyReplicaVersionRequest) (*datanodepb.ApplyReplicaVersionResponse, error) {
+
+	if req == nil || req.GetActividad() == nil ||
+		req.GetRequestId() == "" ||
+		req.GetActividad().GetActividadId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "[DATANODE - main] versión recibida inválida")
+	}
+
+	claveReplica := "replica:" + req.GetRequestId()
+
+	if previo, existe, err := s.almacenamiento.obtenerResultadoRequest(claveReplica); err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	} else if existe && previo != nil {
+		return &datanodepb.ApplyReplicaVersionResponse{
+			Persistida: previo.GetExito(),
+			Mensaje:    previo.GetMensaje(),
+		}, nil
+	}
+
+	remota := req.GetActividad()
+
+	if err := validarReloj(remota.GetReloj()); err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+
+	actual, encontrada, err := s.almacenamiento.obtenerActividad(
+		remota.GetActividadId(),
+	)
+	if err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+
+	var mensaje string
+	if !encontrada {
+		if err := s.almacenamiento.guardarActividad(remota); err != nil {
+			return nil, status.Error(codes.Internal, err.Error())
+		}
+		mensaje = "Versión remota persistida"
+	} else {
+		fusionada, err := fusionarActividades(actual, remota)
+		if err != nil {
+			return nil, status.Error(codes.InvalidArgument, err.Error())
+		}
+
+		if err := s.almacenamiento.guardarActividad(fusionada); err != nil {
+			return nil, status.Error(codes.Internal, err.Error())
+		}
+		mensaje = "[DATANODE - main] Versión remota aplicada y fusionada"
+	}
+
+	if err := s.almacenamiento.guardarResultadoRequest(
+		claveReplica,
+		&datanodepb.WriteActivityResponse{
+			Exito:   true,
+			Mensaje: mensaje,
+		},
+	); err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+
+	return &datanodepb.ApplyReplicaVersionResponse{
+		Persistida: true,
+		Mensaje:    mensaje,
+	}, nil
 }
 
 func (s *datanodeServer) GetInventory(
-    ctx context.Context,
-    req *datanodepb.GetInventoryRequest,) (*datanodepb.GetInventoryResponse, error) {
+	ctx context.Context,
+	req *datanodepb.GetInventoryRequest) (*datanodepb.GetInventoryResponse, error) {
 
-    actividades, err := s.almacenamiento.listarActividades()
-    if err != nil {
-        return nil, status.Error(codes.Internal, err.Error())
-    }
+	actividades, err := s.almacenamiento.listarActividades()
+	if err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
 
-    respuesta := &datanodepb.GetInventoryResponse{
-        Versiones: make([]*datanodepb.ActivityVersion, 0, len(actividades)),
-    }
+	respuesta := &datanodepb.GetInventoryResponse{
+		Versiones: make([]*datanodepb.ActivityVersion, 0, len(actividades)),
+	}
 
-    for _, actividad := range actividades {
-        respuesta.Versiones = append(
-            respuesta.Versiones,
-            &datanodepb.ActivityVersion{
-                ActividadId: actividad.GetActividadId(),
-                Reloj:       proto.Clone(actividad.GetReloj()).(*datanodepb.VectorClock),
-            },
-        )
-    }
+	for _, actividad := range actividades {
+		respuesta.Versiones = append(
+			respuesta.Versiones,
+			&datanodepb.ActivityVersion{
+				ActividadId: actividad.GetActividadId(),
+				Reloj:       proto.Clone(actividad.GetReloj()).(*datanodepb.VectorClock),
+			},
+		)
+	}
 
-    return respuesta, nil
+	return respuesta, nil
 }
-
 
 func (s *datanodeServer) GetMissingVersions(
-    ctx context.Context,
-    req *datanodepb.GetMissingVersionsRequest,) (*datanodepb.GetMissingVersionsResponse, error) {
+	ctx context.Context,
+	req *datanodepb.GetMissingVersionsRequest) (*datanodepb.GetMissingVersionsResponse, error) {
 
-    if req == nil {
-        return nil, status.Error(codes.InvalidArgument, "inventario inválido")
-    }
+	if req == nil {
+		return nil, status.Error(codes.InvalidArgument, "inventario inválido")
+	}
 
-    locales, err := s.almacenamiento.listarActividades()
-    if err != nil {
-        return nil, status.Error(codes.Internal, err.Error())
-    }
+	locales, err := s.almacenamiento.listarActividades()
+	if err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
 
-    relojesRemotos := make(map[string]*datanodepb.VectorClock)
+	relojesRemotos := make(map[string]*datanodepb.VectorClock)
 
-    for _, version := range req.GetVersionesLocales() {
-        if version == nil || version.GetActividadId() == "" {
-            continue
-        }
-        relojesRemotos[version.GetActividadId()] = version.GetReloj()
-    }
+	for _, version := range req.GetVersionesLocales() {
+		if version == nil || version.GetActividadId() == "" {
+			continue
+		}
+		relojesRemotos[version.GetActividadId()] = version.GetReloj()
+	}
 
-    respuesta := &datanodepb.GetMissingVersionsResponse{}
+	respuesta := &datanodepb.GetMissingVersionsResponse{}
 
-    for _, local := range locales {
-        remoto, existe := relojesRemotos[local.GetActividadId()]
+	for _, local := range locales {
+		remoto, existe := relojesRemotos[local.GetActividadId()]
 
-        if !existe {
-            respuesta.Versiones = append(respuesta.Versiones, local)
-            continue
-        }
+		if !existe {
+			respuesta.Versiones = append(respuesta.Versiones, local)
+			continue
+		}
 
-        comparacion, err := compararRelojes(
-            local.GetReloj(),
-            remoto,
-        )
-        if err != nil {
-            return nil, status.Error(codes.InvalidArgument, err.Error())
-        }
+		comparacion, err := compararRelojes(
+			local.GetReloj(),
+			remoto,
+		)
+		if err != nil {
+			return nil, status.Error(codes.InvalidArgument, err.Error())
+		}
 
-        // Enviar si la versión local domina o es concurrente.
-        if comparacion == RelojADominaB ||
-            comparacion == RelojesConcurrentes {
-            respuesta.Versiones = append(respuesta.Versiones, local)
-        }
-    }
+		// Enviar si la versión local domina o es concurrente.
+		if comparacion == RelojADominaB ||
+			comparacion == RelojesConcurrentes {
+			respuesta.Versiones = append(respuesta.Versiones, local)
+		}
+	}
 
-    return respuesta, nil
+	return respuesta, nil
 }
 
-
 func (s *datanodeServer) GetStatus(
-    ctx context.Context,    req *datanodepb.GetStatusRequest,) (*datanodepb.GetStatusResponse, error) {
+	ctx context.Context, req *datanodepb.GetStatusRequest) (*datanodepb.GetStatusResponse, error) {
 
-    estado := estadoRecovering
-    if s.recuperacion.estaReady() {
-        estado = estadoReady
-    }
+	estado := estadoRecovering
+	if s.recuperacion.estaReady() {
+		estado = estadoReady
+	}
 
-    return &datanodepb.GetStatusResponse{
-        ReplicaId:          s.idReplica,
-        Estado:             estado,
-        ActividadesAlmacenadas: uint64(s.almacenamiento.contarActividades()),
-    }, nil
+	return &datanodepb.GetStatusResponse{
+		ReplicaId:              s.idReplica,
+		Estado:                 estado,
+		ActividadesAlmacenadas: uint64(s.almacenamiento.contarActividades()),
+	}, nil
 }
 
 func indiceReplicaDesdeID(id string) (int, error) {
-    switch strings.ToLower(id) {
-    case "1", "datanode1":
-        return 0, nil
-    case "2", "datanode2":
-        return 1, nil
-    case "3", "datanode3":
-        return 2, nil
-    default:
-        return 0, fmt.Errorf("[DATANODE - main] ID de Datanode inválido: %s", id)
-    }
+	switch strings.ToLower(id) {
+	case "1", "datanode1":
+		return 0, nil
+	case "2", "datanode2":
+		return 1, nil
+	case "3", "datanode3":
+		return 2, nil
+	default:
+		return 0, fmt.Errorf("[DATANODE - main] ID de Datanode inválido: %s", id)
+	}
 }

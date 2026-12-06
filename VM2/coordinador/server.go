@@ -360,12 +360,11 @@ func (s *CoordinatorServer) GetCoordinatorStats(
 	var escrituras, lecturas, redirecciones, verificaciones uint64
 
 	if s.monitor != nil {
-		escrituras,
-			lecturas,
+		lecturas,
+			escrituras,
 			redirecciones,
 			verificaciones = s.monitor.ObtenerEstadisticas()
 	}
-
 	datanodesActivos := s.contarDatanodesActivos(ctx)
 
 	return &coordinatorpb.GetCoordinatorStatsResponse{

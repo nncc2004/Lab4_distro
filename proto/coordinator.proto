@@ -62,6 +62,7 @@ message GetCoordinatorStatsResponse {
   uint64 redirecciones = 3;
   uint64 verificaciones = 4;
   uint32 datanodes_activos = 5;
+  uint64 validaciones_clientes = 6;
 }
 
 service Coordinator {

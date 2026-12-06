@@ -1,9 +1,9 @@
 REPORTE FINAL - COORDINADOR
 
 Estadisticas de operacion:
-- Lecturas exitosas: 2
-- Escrituras confirmadas: 0
-- Redirecciones: 4
+- Lecturas exitosas: 3
+- Escrituras confirmadas: 1
+- Redirecciones: 0
 - Verificaciones RYW/MR: 4
 
-Fecha de generacion: 2026-12-06T04:17:30Z
+Fecha de generacion: 2026-12-06T05:11:24Z

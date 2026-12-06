@@ -503,14 +503,15 @@ func (*GetCoordinatorStatsRequest) Descriptor() ([]byte, []int) {
 }
 
 type GetCoordinatorStatsResponse struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	Escrituras       uint64                 `protobuf:"varint,1,opt,name=escrituras,proto3" json:"escrituras,omitempty"`
-	Lecturas         uint64                 `protobuf:"varint,2,opt,name=lecturas,proto3" json:"lecturas,omitempty"`
-	Redirecciones    uint64                 `protobuf:"varint,3,opt,name=redirecciones,proto3" json:"redirecciones,omitempty"`
-	Verificaciones   uint64                 `protobuf:"varint,4,opt,name=verificaciones,proto3" json:"verificaciones,omitempty"`
-	DatanodesActivos uint32                 `protobuf:"varint,5,opt,name=datanodes_activos,json=datanodesActivos,proto3" json:"datanodes_activos,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	Escrituras           uint64                 `protobuf:"varint,1,opt,name=escrituras,proto3" json:"escrituras,omitempty"`
+	Lecturas             uint64                 `protobuf:"varint,2,opt,name=lecturas,proto3" json:"lecturas,omitempty"`
+	Redirecciones        uint64                 `protobuf:"varint,3,opt,name=redirecciones,proto3" json:"redirecciones,omitempty"`
+	Verificaciones       uint64                 `protobuf:"varint,4,opt,name=verificaciones,proto3" json:"verificaciones,omitempty"`
+	DatanodesActivos     uint32                 `protobuf:"varint,5,opt,name=datanodes_activos,json=datanodesActivos,proto3" json:"datanodes_activos,omitempty"`
+	ValidacionesClientes uint64                 `protobuf:"varint,6,opt,name=validaciones_clientes,json=validacionesClientes,proto3" json:"validaciones_clientes,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *GetCoordinatorStatsResponse) Reset() {
@@ -578,6 +579,13 @@ func (x *GetCoordinatorStatsResponse) GetDatanodesActivos() uint32 {
 	return 0
 }
 
+func (x *GetCoordinatorStatsResponse) GetValidacionesClientes() uint64 {
+	if x != nil {
+		return x.ValidacionesClientes
+	}
+	return 0
+}
+
 var File_coordinator_proto protoreflect.FileDescriptor
 
 const file_coordinator_proto_rawDesc = "" +
@@ -619,7 +627,7 @@ const file_coordinator_proto_rawDesc = "" +
 	"\vactividades\x18\x01 \x03(\v2\x13.datanode.ActividadR\vactividades\x12/\n" +
 	"\x13garantias_cumplidas\x18\x02 \x01(\bR\x12garantiasCumplidas\x12\x18\n" +
 	"\amensaje\x18\x03 \x01(\tR\amensaje\"\x1c\n" +
-	"\x1aGetCoordinatorStatsRequest\"\xd4\x01\n" +
+	"\x1aGetCoordinatorStatsRequest\"\x89\x02\n" +
 	"\x1bGetCoordinatorStatsResponse\x12\x1e\n" +
 	"\n" +
 	"escrituras\x18\x01 \x01(\x04R\n" +
@@ -627,7 +635,8 @@ const file_coordinator_proto_rawDesc = "" +
 	"\blecturas\x18\x02 \x01(\x04R\blecturas\x12$\n" +
 	"\rredirecciones\x18\x03 \x01(\x04R\rredirecciones\x12&\n" +
 	"\x0everificaciones\x18\x04 \x01(\x04R\x0everificaciones\x12+\n" +
-	"\x11datanodes_activos\x18\x05 \x01(\rR\x10datanodesActivos2\x82\x03\n" +
+	"\x11datanodes_activos\x18\x05 \x01(\rR\x10datanodesActivos\x123\n" +
+	"\x15validaciones_clientes\x18\x06 \x01(\x04R\x14validacionesClientes2\x82\x03\n" +
 	"\vCoordinator\x12Y\n" +
 	"\x0eUpdateActivity\x12\".coordinator.UpdateActivityRequest\x1a#.coordinator.UpdateActivityResponse\x12S\n" +
 	"\fReadActivity\x12 .coordinator.ReadActivityRequest\x1a!.coordinator.ReadActivityResponse\x12Y\n" +

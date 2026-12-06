@@ -32,6 +32,8 @@ func detectarConflicto(
 // retorna la prioridad del estado de investigación
 func prioridadEstado(estado string) (int, error) {
 	switch estado {
+	case "":
+		return 0, nil
 	case "Registrada":
 		return 1, nil
 	case "En Analisis":
