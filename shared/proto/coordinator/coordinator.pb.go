@@ -586,6 +586,110 @@ func (x *GetCoordinatorStatsResponse) GetValidacionesClientes() uint64 {
 	return 0
 }
 
+type ReportValidationRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ClientId      string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
+	RywCumplido   bool                   `protobuf:"varint,2,opt,name=ryw_cumplido,json=rywCumplido,proto3" json:"ryw_cumplido,omitempty"`
+	Resultado     string                 `protobuf:"bytes,3,opt,name=resultado,proto3" json:"resultado,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportValidationRequest) Reset() {
+	*x = ReportValidationRequest{}
+	mi := &file_coordinator_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportValidationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportValidationRequest) ProtoMessage() {}
+
+func (x *ReportValidationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_coordinator_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportValidationRequest.ProtoReflect.Descriptor instead.
+func (*ReportValidationRequest) Descriptor() ([]byte, []int) {
+	return file_coordinator_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ReportValidationRequest) GetClientId() string {
+	if x != nil {
+		return x.ClientId
+	}
+	return ""
+}
+
+func (x *ReportValidationRequest) GetRywCumplido() bool {
+	if x != nil {
+		return x.RywCumplido
+	}
+	return false
+}
+
+func (x *ReportValidationRequest) GetResultado() string {
+	if x != nil {
+		return x.Resultado
+	}
+	return ""
+}
+
+type ReportValidationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Recibido      bool                   `protobuf:"varint,1,opt,name=recibido,proto3" json:"recibido,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportValidationResponse) Reset() {
+	*x = ReportValidationResponse{}
+	mi := &file_coordinator_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportValidationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportValidationResponse) ProtoMessage() {}
+
+func (x *ReportValidationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_coordinator_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportValidationResponse.ProtoReflect.Descriptor instead.
+func (*ReportValidationResponse) Descriptor() ([]byte, []int) {
+	return file_coordinator_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ReportValidationResponse) GetRecibido() bool {
+	if x != nil {
+		return x.Recibido
+	}
+	return false
+}
+
 var File_coordinator_proto protoreflect.FileDescriptor
 
 const file_coordinator_proto_rawDesc = "" +
@@ -636,12 +740,19 @@ const file_coordinator_proto_rawDesc = "" +
 	"\rredirecciones\x18\x03 \x01(\x04R\rredirecciones\x12&\n" +
 	"\x0everificaciones\x18\x04 \x01(\x04R\x0everificaciones\x12+\n" +
 	"\x11datanodes_activos\x18\x05 \x01(\rR\x10datanodesActivos\x123\n" +
-	"\x15validaciones_clientes\x18\x06 \x01(\x04R\x14validacionesClientes2\x82\x03\n" +
+	"\x15validaciones_clientes\x18\x06 \x01(\x04R\x14validacionesClientes\"w\n" +
+	"\x17ReportValidationRequest\x12\x1b\n" +
+	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12!\n" +
+	"\fryw_cumplido\x18\x02 \x01(\bR\vrywCumplido\x12\x1c\n" +
+	"\tresultado\x18\x03 \x01(\tR\tresultado\"6\n" +
+	"\x18ReportValidationResponse\x12\x1a\n" +
+	"\brecibido\x18\x01 \x01(\bR\brecibido2\xe3\x03\n" +
 	"\vCoordinator\x12Y\n" +
 	"\x0eUpdateActivity\x12\".coordinator.UpdateActivityRequest\x1a#.coordinator.UpdateActivityResponse\x12S\n" +
 	"\fReadActivity\x12 .coordinator.ReadActivityRequest\x1a!.coordinator.ReadActivityResponse\x12Y\n" +
 	"\x0eListActivities\x12\".coordinator.ListActivitiesRequest\x1a#.coordinator.ListActivitiesResponse\x12h\n" +
-	"\x13GetCoordinatorStats\x12'.coordinator.GetCoordinatorStatsRequest\x1a(.coordinator.GetCoordinatorStatsResponseB\x1fZ\x1dlab3-shared/proto/coordinatorb\x06proto3"
+	"\x13GetCoordinatorStats\x12'.coordinator.GetCoordinatorStatsRequest\x1a(.coordinator.GetCoordinatorStatsResponse\x12_\n" +
+	"\x10ReportValidation\x12$.coordinator.ReportValidationRequest\x1a%.coordinator.ReportValidationResponseB\x1fZ\x1dlab3-shared/proto/coordinatorb\x06proto3"
 
 var (
 	file_coordinator_proto_rawDescOnce sync.Once
@@ -655,7 +766,7 @@ func file_coordinator_proto_rawDescGZIP() []byte {
 	return file_coordinator_proto_rawDescData
 }
 
-var file_coordinator_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_coordinator_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_coordinator_proto_goTypes = []any{
 	(*UpdateActivityRequest)(nil),       // 0: coordinator.UpdateActivityRequest
 	(*UpdateActivityResponse)(nil),      // 1: coordinator.UpdateActivityResponse
@@ -666,27 +777,31 @@ var file_coordinator_proto_goTypes = []any{
 	(*ListActivitiesResponse)(nil),      // 6: coordinator.ListActivitiesResponse
 	(*GetCoordinatorStatsRequest)(nil),  // 7: coordinator.GetCoordinatorStatsRequest
 	(*GetCoordinatorStatsResponse)(nil), // 8: coordinator.GetCoordinatorStatsResponse
-	(*datanode.VectorClock)(nil),        // 9: datanode.VectorClock
-	(*datanode.Actividad)(nil),          // 10: datanode.Actividad
+	(*ReportValidationRequest)(nil),     // 9: coordinator.ReportValidationRequest
+	(*ReportValidationResponse)(nil),    // 10: coordinator.ReportValidationResponse
+	(*datanode.VectorClock)(nil),        // 11: datanode.VectorClock
+	(*datanode.Actividad)(nil),          // 12: datanode.Actividad
 }
 var file_coordinator_proto_depIdxs = []int32{
-	9,  // 0: coordinator.UpdateActivityResponse.reloj_confirmado:type_name -> datanode.VectorClock
-	9,  // 1: coordinator.ReadActivityRequest.reloj_minimo:type_name -> datanode.VectorClock
-	10, // 2: coordinator.ReadActivityResponse.actividad:type_name -> datanode.Actividad
-	9,  // 3: coordinator.ReadActivityResponse.reloj_observado:type_name -> datanode.VectorClock
-	9,  // 4: coordinator.ActivityMinimumVersion.reloj_minimo:type_name -> datanode.VectorClock
+	11, // 0: coordinator.UpdateActivityResponse.reloj_confirmado:type_name -> datanode.VectorClock
+	11, // 1: coordinator.ReadActivityRequest.reloj_minimo:type_name -> datanode.VectorClock
+	12, // 2: coordinator.ReadActivityResponse.actividad:type_name -> datanode.Actividad
+	11, // 3: coordinator.ReadActivityResponse.reloj_observado:type_name -> datanode.VectorClock
+	11, // 4: coordinator.ActivityMinimumVersion.reloj_minimo:type_name -> datanode.VectorClock
 	4,  // 5: coordinator.ListActivitiesRequest.versiones_minimas:type_name -> coordinator.ActivityMinimumVersion
-	10, // 6: coordinator.ListActivitiesResponse.actividades:type_name -> datanode.Actividad
+	12, // 6: coordinator.ListActivitiesResponse.actividades:type_name -> datanode.Actividad
 	0,  // 7: coordinator.Coordinator.UpdateActivity:input_type -> coordinator.UpdateActivityRequest
 	2,  // 8: coordinator.Coordinator.ReadActivity:input_type -> coordinator.ReadActivityRequest
 	5,  // 9: coordinator.Coordinator.ListActivities:input_type -> coordinator.ListActivitiesRequest
 	7,  // 10: coordinator.Coordinator.GetCoordinatorStats:input_type -> coordinator.GetCoordinatorStatsRequest
-	1,  // 11: coordinator.Coordinator.UpdateActivity:output_type -> coordinator.UpdateActivityResponse
-	3,  // 12: coordinator.Coordinator.ReadActivity:output_type -> coordinator.ReadActivityResponse
-	6,  // 13: coordinator.Coordinator.ListActivities:output_type -> coordinator.ListActivitiesResponse
-	8,  // 14: coordinator.Coordinator.GetCoordinatorStats:output_type -> coordinator.GetCoordinatorStatsResponse
-	11, // [11:15] is the sub-list for method output_type
-	7,  // [7:11] is the sub-list for method input_type
+	9,  // 11: coordinator.Coordinator.ReportValidation:input_type -> coordinator.ReportValidationRequest
+	1,  // 12: coordinator.Coordinator.UpdateActivity:output_type -> coordinator.UpdateActivityResponse
+	3,  // 13: coordinator.Coordinator.ReadActivity:output_type -> coordinator.ReadActivityResponse
+	6,  // 14: coordinator.Coordinator.ListActivities:output_type -> coordinator.ListActivitiesResponse
+	8,  // 15: coordinator.Coordinator.GetCoordinatorStats:output_type -> coordinator.GetCoordinatorStatsResponse
+	10, // 16: coordinator.Coordinator.ReportValidation:output_type -> coordinator.ReportValidationResponse
+	12, // [12:17] is the sub-list for method output_type
+	7,  // [7:12] is the sub-list for method input_type
 	7,  // [7:7] is the sub-list for extension type_name
 	7,  // [7:7] is the sub-list for extension extendee
 	0,  // [0:7] is the sub-list for field type_name
@@ -704,7 +819,7 @@ func file_coordinator_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_coordinator_proto_rawDesc), len(file_coordinator_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

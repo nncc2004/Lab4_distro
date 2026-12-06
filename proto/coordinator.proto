@@ -77,4 +77,18 @@ service Coordinator {
 
   rpc GetCoordinatorStats(GetCoordinatorStatsRequest)
       returns (GetCoordinatorStatsResponse);
+  
+  
+  rpc ReportValidation(ReportValidationRequest)
+      returns (ReportValidationResponse);
+}
+
+message ReportValidationRequest {
+  string client_id = 1;
+  bool ryw_cumplido = 2;
+  string resultado = 3;
+}
+
+message ReportValidationResponse {
+  bool recibido = 1;
 }

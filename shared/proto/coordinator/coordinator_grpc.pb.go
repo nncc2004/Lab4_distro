@@ -23,6 +23,7 @@ const (
 	Coordinator_ReadActivity_FullMethodName        = "/coordinator.Coordinator/ReadActivity"
 	Coordinator_ListActivities_FullMethodName      = "/coordinator.Coordinator/ListActivities"
 	Coordinator_GetCoordinatorStats_FullMethodName = "/coordinator.Coordinator/GetCoordinatorStats"
+	Coordinator_ReportValidation_FullMethodName    = "/coordinator.Coordinator/ReportValidation"
 )
 
 // CoordinatorClient is the client API for Coordinator service.
@@ -33,6 +34,7 @@ type CoordinatorClient interface {
 	ReadActivity(ctx context.Context, in *ReadActivityRequest, opts ...grpc.CallOption) (*ReadActivityResponse, error)
 	ListActivities(ctx context.Context, in *ListActivitiesRequest, opts ...grpc.CallOption) (*ListActivitiesResponse, error)
 	GetCoordinatorStats(ctx context.Context, in *GetCoordinatorStatsRequest, opts ...grpc.CallOption) (*GetCoordinatorStatsResponse, error)
+	ReportValidation(ctx context.Context, in *ReportValidationRequest, opts ...grpc.CallOption) (*ReportValidationResponse, error)
 }
 
 type coordinatorClient struct {
@@ -83,6 +85,16 @@ func (c *coordinatorClient) GetCoordinatorStats(ctx context.Context, in *GetCoor
 	return out, nil
 }
 
+func (c *coordinatorClient) ReportValidation(ctx context.Context, in *ReportValidationRequest, opts ...grpc.CallOption) (*ReportValidationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReportValidationResponse)
+	err := c.cc.Invoke(ctx, Coordinator_ReportValidation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CoordinatorServer is the server API for Coordinator service.
 // All implementations must embed UnimplementedCoordinatorServer
 // for forward compatibility.
@@ -91,6 +103,7 @@ type CoordinatorServer interface {
 	ReadActivity(context.Context, *ReadActivityRequest) (*ReadActivityResponse, error)
 	ListActivities(context.Context, *ListActivitiesRequest) (*ListActivitiesResponse, error)
 	GetCoordinatorStats(context.Context, *GetCoordinatorStatsRequest) (*GetCoordinatorStatsResponse, error)
+	ReportValidation(context.Context, *ReportValidationRequest) (*ReportValidationResponse, error)
 	mustEmbedUnimplementedCoordinatorServer()
 }
 
@@ -112,6 +125,9 @@ func (UnimplementedCoordinatorServer) ListActivities(context.Context, *ListActiv
 }
 func (UnimplementedCoordinatorServer) GetCoordinatorStats(context.Context, *GetCoordinatorStatsRequest) (*GetCoordinatorStatsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCoordinatorStats not implemented")
+}
+func (UnimplementedCoordinatorServer) ReportValidation(context.Context, *ReportValidationRequest) (*ReportValidationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReportValidation not implemented")
 }
 func (UnimplementedCoordinatorServer) mustEmbedUnimplementedCoordinatorServer() {}
 func (UnimplementedCoordinatorServer) testEmbeddedByValue()                     {}
@@ -206,6 +222,24 @@ func _Coordinator_GetCoordinatorStats_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Coordinator_ReportValidation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReportValidationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoordinatorServer).ReportValidation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Coordinator_ReportValidation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoordinatorServer).ReportValidation(ctx, req.(*ReportValidationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Coordinator_ServiceDesc is the grpc.ServiceDesc for Coordinator service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -228,6 +262,10 @@ var Coordinator_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetCoordinatorStats",
 			Handler:    _Coordinator_GetCoordinatorStats_Handler,
+		},
+		{
+			MethodName: "ReportValidation",
+			Handler:    _Coordinator_ReportValidation_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
