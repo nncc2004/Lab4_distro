@@ -1,7 +1,11 @@
+
 Karina Aliaga 202373556-6
 Nicolás Chehade 202373508-6
 
+------ LEER AL FINAL PARA INSTRUCCIONES ADICIONALES DE EJECUCIÓN LOCAL ------
+
 Para ejecutar una VM, se debe dirigir a LAB4_distro/VMX y seguir las instrucciones de ejecución detalladas a continuación. 
+(Notar que esta era la instrucción para las VMs finales, que no pudieron finalmente ser implementadas)
 
 Los detalles de las VMs son:
 VM1:
@@ -75,3 +79,34 @@ Nota: Los archivos generados por los páneles y policías operadores se implemen
 la implementación de la interfaz ya no era necesaria. 
 
 
+
+INSTRUCCIONES PARA EJECUCIÓN EN LOCAL:
+
+LA única diferencia es cómo se configuarn las IPs en los .env de cada directorio. 
+Son sólo 4, así que hay que seguir las siguientes instrucciones:
+
+1. VM1/.env:
+- RABBITMQ_HOST: Debe colocarse la IP de la máquina virtual o PC en el que se ejecute la VM2
+
+2. VM2/.env:
+- NAMESERVER_ADDRESS: Debe colocarse la IP de la máquina virtual o PC en el que se ejecute la VM3, seguido de ':51051' (NAMESERVER_ADDRESS=192.168.1.84:51051)
+- VM_IP: Debe colocarse la IP de la máquina virtual o PC en el que se ejecute la VM2 (VM_IP=192.168.1.84)
+- DATANODE_ADVERTISE_ADDRESS: Debe colocarse la IP de la máquina virtual o PC en el que se ejecute la VM2, seguido de ':51052' (DATANODE_ADVERTISE_ADDRESS=192.168.1.84:50052)
+
+3. VM3/.env:
+- VM_IP: Debe colocarse la IP de la máquina virtual o PC en el que se ejecute la VM3 (VM_IP=192.168.1.84)
+- NAMESERVER_ADDRESS: Debe colocarse la IP de la máquina virtual o PC en el que se ejecute la VM3, seguido de ':51051' (NAMESERVER_ADDRESS=192.168.1.84:51051)
+- DATANODE_ADVERTISE_ADDRESS: Debe colocarse la IP de la máquina virtual o PC en el que se ejecute la VM3, seguido de ':51056' (DATANODE_ADVERTISE_ADDRESS=192.168.1.84:50056)
+
+4. VM4/.env:
+- VM_IP: Debe colocarse la IP de la máquina virtual o PC en el que se ejecute la VM4 (VM_IP=192.168.1.84)
+- NAMESERVER_ADDRESS: Debe colocarse la IP de la máquina virtual o PC en el que se ejecute la VM3, seguido de ':51051' (NAMESERVER_ADDRESS=192.168.1.84:51051)
+- DATANODE_ADVERTISE_ADDRESS: Debe colocarse la IP de la máquina virtual o PC en el que se ejecute la VM4, seguido de ':51057' (DATANODE_ADVERTISE_ADDRESS=192.168.1.84:50057)
+- MYSQL_HOST: Debe llevar la IP de la máquina virtual o PC en el que se ejecute la VM1. (MYSQL_HOST=192.168.1.84)
+
+
+Notar que si un puerto está utilizado, para cualquiera de las entidades definidas, podría fallar todo. Por favor en tal caso modificar el puerto de dicha 
+entidad en su .env correspondiente, o en su defecto, contactarnos y podemos dar instruccione exactas para el caso. 
+
+De igual manera si algo falla, estaremos felices de ayudar a revisar qué configuración puede ser la que cause el problema, puesto que
+el código funciona en un ambiente simulado que hicimos, y si bien no las desplegamos en las VMs finales, sabemos que debería funcionar. 
